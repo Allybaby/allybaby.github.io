@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>U10 数独练习场</title>
+<style>
+:root{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#20342f;background:#f4f7ef;--green:#174a3d;--muted:#50645b;--line:#dbe4d8}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:3px solid #cc7525;outline-offset:3px}button:disabled{cursor:default;opacity:.55}button[hidden],[hidden]{display:none!important}
+header{background:#163d34;color:#fff;padding:36px 24px 31px}header>div,main{max-width:1060px;margin:auto}h1{font-size:clamp(28px,5vw,43px);margin:0 0 8px;letter-spacing:.035em}header p{margin:0;color:#d9e9db}
+main{padding:22px 20px 40px}.toolbar,.actions,.keys{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar{margin-bottom:16px}.timer{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;margin-right:auto}.timer.urgent{color:#a23724}
+button{border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 13px;font-weight:650}button:hover:not(:disabled){border-color:#50896d}.primary,button[aria-current=true]{background:var(--green);border-color:var(--green);color:#fff}.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px}.question-list{display:grid;gap:8px}.question-list button{text-align:left}.question-list small{display:block;font-weight:500;margin-top:3px}.question-list h2{margin:0;font-size:17px}
+.play{--board-width:456px}h2{margin:0 0 7px;font-size:23px}p{line-height:1.55}.muted{color:var(--muted)}#rule{margin:4px 0 15px}.board{display:grid;width:100%;max-width:var(--board-width);aspect-ratio:1;border:2px solid #324d43;overflow:hidden;touch-action:manipulation}.cell{border:0;border-radius:0;border-right:1px solid #aab9af;border-bottom:1px solid #aab9af;padding:0;min-width:0;min-height:0;position:relative;background:var(--region);font-weight:700;font-size:clamp(16px,4.5vw,29px);line-height:1;color:#215e98}.cell:hover:not(:disabled){border-color:#aab9af}.cell.given{color:#20342f;font-weight:850}.cell.right,.cell.right:hover:not(:disabled){border-right:2px solid #324d43}.cell.bottom,.cell.bottom:hover:not(:disabled){border-bottom:2px solid #324d43}.cell.edge-right{border-right:0}.cell.edge-bottom{border-bottom:0}.cell[aria-pressed=true]{box-shadow:inset 0 0 0 3px #327951;z-index:1}.cell:focus-visible{outline-offset:-4px;z-index:2}.cell.wrong{background:#fbe5e0;color:#a03526}.cell.empty{background:#fff1d0}.keys,.actions{margin-top:12px}.keys button{min-width:37px;padding:8px 10px}.actions{margin-top:18px}#result{margin:0 0 16px;background:#e8f2e7;border:1px solid #c9dfc8;padding:14px 18px;border-radius:13px}#result p{margin:3px 0}.history{margin-top:16px}.history summary{font-weight:750;cursor:pointer}.history ul{list-style:none;margin:12px 0 0;padding:0}.history li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}#storage-alert{color:#a23724}.help{font-size:13px;margin:10px 0 0}.start{min-height:230px;display:grid;align-content:center;justify-items:start}.start p{margin:0 0 16px}
+@media(max-width:650px){header{padding:25px 16px}main{padding:15px 10px 30px}.layout{grid-template-columns:1fr;gap:10px}.panel{padding:12px}.question-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.question-list h2{grid-column:1/-1}.question-list button{font-size:12px;padding:6px 2px;text-align:center}.question-list small{font-size:10px}.toolbar button{padding:7px 8px;font-size:13px}}
+</style>
+</head>
+<body>
+<header><div><h1>U10 数独练习场</h1><p>30 分钟 · 5 道题 · 满分 100 分</p></div></header>
+<main>
+  <div class="toolbar"><span class="timer" id="timer" aria-label="剩余时间">30:00</span><button id="reset" hidden>重做本卷</button><button id="fresh" hidden>换一套题</button><button id="resume" hidden>返回当前练习</button><button id="submit" class="primary" hidden>交卷</button></div>
+  <div id="storage-alert" role="status" hidden>当前浏览器无法保存记录。请保持页面打开，刷新或关闭后可能丢失进度和历史。</div>
+  <section id="result" aria-label="练习成绩" aria-live="polite" hidden></section>
+  <div class="layout">
+    <nav id="questions" class="panel question-list" aria-label="试卷题目"></nav>
+    <section class="panel">
+      <div id="intro" class="start"><h2>准备好了吗？</h2><p class="muted">开始后计时。每题按填对的空格比例得分，30 分钟到时自动交卷。</p><button id="start" class="primary">开始模拟练习</button></div>
+      <div id="play" class="play" hidden>
+        <h2 id="title"></h2><p id="rule" class="muted"></p>
+        <div id="board" class="board" role="group" aria-label="数独棋盘"></div>
+        <div id="keys" class="keys" aria-label="数字键盘"></div>
+        <p id="help" class="help muted">点选格子后输入数字。也可以用方向键移动，退格键清空。</p>
+        <div class="actions"><button id="previous">上一题</button><button id="next">下一题</button><button id="solution" hidden>查看答案</button></div>
+      </div>
+    </section>
+  </div>
+  <details class="panel history"><summary id="history-label">练习历史</summary><p class="muted help">记录保存在当前浏览器，可回看每题的作答和答案。练习列表按分数排序，同分按用时从短到长排列。</p><ul id="history"></ul></details>
+</main>
+<script>
+'use strict';
+
+const testSpec = [
+  {name:'标准四宫', level:'基础', size:4, width:2, height:2, points:5, clues:8},
+  {name:'标准六宫', level:'基础', size:6, width:3, height:2, points:15, clues:19},
+  {name:'标准九宫', level:'基础', size:9, width:3, height:3, points:25, clues:40},
+  {name:'进阶六宫', level:'提升', size:6, width:3, height:2, points:25, clues:12},
+  {name:'不规则六宫', level:'拔高', size:6, width:3, height:2, points:30, clues:13, irregular:true}
+];
+
+function shuffle(values) {
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+
+function sequence(n) {
+  return Array.from({length:n}, (_, i) => i);
+}
+
+function regularSolution({size, width, height}) {
+  function order(groupSize) {
+    return shuffle(sequence(size / groupSize)).flatMap(group =>
+      shuffle(sequence(groupSize)).map(offset => group * groupSize + offset));
+  }
+  const digits = shuffle(sequence(size)).map(i => i + 1);
+  const columns = order(width);
+  return order(height).flatMap(row => columns.map(column =>
+    digits[(row * width + Math.floor(row / height) + column) % size]));
+}
+
+function neighbors(cell, size) {
+  const column = cell % size;
+  return [
+    ...(column > 0 ? [cell - 1] : []),
+    ...(column < size - 1 ? [cell + 1] : []),
+    ...(cell >= size ? [cell - size] : []),
+    ...(cell < size * (size - 1) ? [cell + size] : [])
+  ];
+}
+
+function connected(regions, region, size) {
+  const seen = new Set([regions.indexOf(region)]);
+  for (const cell of seen) {
+    for (const next of neighbors(cell, size)) {
+      if (regions[next] === region) seen.add(next);
+    }
+  }
+  return seen.size === size;
+}
+
+function isRectangle(regions, region, size) {
+  const cells = sequence(regions.length).filter(cell => regions[cell] === region);
+  const rows = cells.map(cell => Math.floor(cell / size));
+  const cols = cells.map(cell => cell % size);
+  return (Math.max(...rows) - Math.min(...rows) + 1) *
+    (Math.max(...cols) - Math.min(...cols) + 1) === size;
+}
+
+function irregularRegions(regular, solution, size) {
+  const pairs = [];
+  for (let a = 0; a < solution.length; a++) {
+    for (let b = a + 1; b < solution.length; b++) {
+      if (solution[a] === solution[b] && regular[a] !== regular[b]) pairs.push([a,b]);
+    }
+  }
+  const regions = regular.slice();
+  const used = new Set();
+  for (const [a,b] of shuffle(pairs)) {
+    const left = regions[a], right = regions[b];
+    if (left === right || used.has(left) || used.has(right)) continue;
+    [regions[a], regions[b]] = [right, left];
+    if (connected(regions, left, size) && connected(regions, right, size) &&
+        !isRectangle(regions, left, size) && !isRectangle(regions, right, size)) {
+      used.add(left);
+      used.add(right);
+    } else {
+      [regions[a], regions[b]] = [left, right];
+    }
+  }
+  return used.size ? regions : null;
+}
+
+function countSolutions(grid, regions, size) {
+  const rows = new Uint16Array(size), columns = new Uint16Array(size), boxes = new Uint16Array(size);
+  const full = (1 << size) - 1;
+  const cells = [];
+  for (let i = 0; i < grid.length; i++) {
+    if (!grid[i]) {
+      cells.push([Math.floor(i / size), i % size, regions[i]]);
+      continue;
+    }
+    const bit = 1 << (grid[i] - 1);
+    rows[Math.floor(i / size)] |= bit;
+    columns[i % size] |= bit;
+    boxes[regions[i]] |= bit;
+  }
+  function search(depth) {
+    if (depth === cells.length) return 1;
+    let best = depth, options = 0, fewest = size + 1;
+    for (let j = depth; j < cells.length; j++) {
+      const [r,c,b] = cells[j];
+      const mask = full & ~(rows[r] | columns[c] | boxes[b]);
+      if (!mask) return 0;
+      let count = 0;
+      for (let bits = mask; bits; bits &= bits - 1) count++;
+      if (count < fewest) {
+        best = j;
+        options = mask;
+        fewest = count;
+        if (count === 1) break;
+      }
+    }
+    [cells[depth], cells[best]] = [cells[best], cells[depth]];
+    const [r,c,b] = cells[depth];
+    let total = 0;
+    while (options && total < 2) {
+      const bit = options & -options;
+      options ^= bit;
+      rows[r] |= bit; columns[c] |= bit; boxes[b] |= bit;
+      total += search(depth + 1);
+      rows[r] ^= bit; columns[c] ^= bit; boxes[b] ^= bit;
+    }
+    [cells[depth], cells[best]] = [cells[best], cells[depth]];
+    return total;
+  }
+  return search(0);
+}
+
+function makePuzzle(spec, excluded) {
+  const {size, width, height, irregular, clues} = spec;
+  const regular = sequence(size * size).map(i =>
+    Math.floor(Math.floor(i / size) / height) * (size / width) + Math.floor((i % size) / width));
+  let best;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const answer = regularSolution(spec);
+    const regions = irregular ? irregularRegions(regular, answer, size) : regular;
+    if (!regions) continue;
+    const given = answer.slice();
+    let remaining = given.length;
+    for (const cell of shuffle(sequence(given.length))) {
+      given[cell] = 0;
+      if (countSolutions(given, regions, size) === 1) remaining--;
+      else given[cell] = answer[cell];
+      if (remaining === clues) break;
+    }
+    if (excluded && given.every((value, i) => value === excluded.given[i])) continue;
+    if (remaining === clues) return {given, answer, regions};
+    if (!best || remaining < best.remaining) best = {given, answer, regions, remaining};
+  }
+  if (best) return best;
+  throw new Error('无法生成题目，请再试一次。');
+}
+
+function countCorrect(attempt, questionIndex) {
+  const {given, answer} = attempt.puzzles[questionIndex];
+  const entries = attempt.entries[questionIndex];
+  let total = 0, correct = 0;
+  given.forEach((clue, cell) => {
+    if (clue) return;
+    total++;
+    if (entries[cell] === answer[cell]) correct++;
+  });
+  return {correct, total};
+}
+
+function grade(attempt) {
+  const marksInHundredths = testSpec.map(({points}, i) => {
+    const {correct, total} = countCorrect(attempt, i);
+    return Math.round(points * 100 * correct / total);
+  });
+  return {
+    marks:marksInHundredths.map(mark => mark / 100),
+    score:marksInHundredths.reduce((sum, mark) => sum + mark, 0) / 100
+  };
+}
+
+const duration = 30 * 60 * 1000;
+const storageKey = 'u10-sudoku-practice-v1';
+const el = id => document.getElementById(id);
+let data = {active:null, history:[]};
+try {
+  const saved = localStorage.getItem(storageKey);
+  if (saved) {
+    data = JSON.parse(saved);
+    data.history.forEach(record => Object.assign(record, grade(record)));
+  }
+} catch {
+  el('storage-alert').hidden = false;
+}
+let review = data.active ? null : (data.history[0] || null);
+let question = data.active?.question || 0;
+let selected = -1;
+let showSolution = false;
+
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+  } catch {
+    el('storage-alert').hidden = false;
+  }
+}
+
+function formatTime(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+function button(label, action) {
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.textContent = label;
+  item.onclick = action;
+  return item;
+}
+
+function attemptViewed() {
+  return review || data.active;
+}
+
+function start(puzzles = null) {
+  expire();
+  if (data.active && !window.confirm('当前练习的未交卷作答将清空，确定继续吗？')) return;
+  try {
+    const previous = attemptViewed()?.puzzles;
+    const newPuzzles = puzzles || testSpec.map((spec, i) => makePuzzle(spec, previous?.[i]));
+    data.active = {
+      started:Date.now(), question:0, puzzles:newPuzzles,
+      entries:newPuzzles.map(puzzle => puzzle.given.map(() => 0))
+    };
+  } catch (error) {
+    window.alert(error.message);
+    return;
+  }
+  review = null;
+  go(0);
+}
+
+function finish(timedOut = false) {
+  const active = data.active;
+  if (!active) return;
+  const ended = timedOut ? active.started + duration : Date.now();
+  const record = {...active, ended, timedOut, ...grade(active)};
+  data.history.unshift(record);
+  data.active = null;
+  if (!review) {
+    review = record;
+    question = active.question;
+    selected = -1;
+    showSolution = false;
+  }
+  persist();
+  render();
+}
+
+function expire() {
+  if (data.active && Date.now() >= data.active.started + duration) {
+    finish(true);
+    return true;
+  }
+  return false;
+}
+
+function tick() {
+  if (expire()) return;
+  const remaining = data.active ? data.active.started + duration - Date.now() : duration;
+  const timer = el('timer');
+  timer.textContent = review ? '用时 ' + formatTime(review.ended - review.started) : formatTime(remaining);
+  timer.classList.toggle('urgent', !review && remaining <= 60000);
+}
+
+function go(index) {
+  question = index;
+  selected = -1;
+  showSolution = false;
+  if (!review && data.active) {
+    data.active.question = index;
+    persist();
+  }
+  render();
+}
+
+function openRecord(record) {
+  review = record;
+  go(0);
+}
+
+const regionColors = ['#f9fbf7','#eaf3ec','#edf3fc','#f9f1e3','#f0eaf6','#e6f4f3'];
+
+function renderBoard() {
+  const {size, irregular} = testSpec[question];
+  const {given, answer, regions} = attemptViewed().puzzles[question];
+  const entries = attemptViewed().entries[question];
+  const board = el('board');
+  board.style.gridTemplateColumns = 'repeat(' + size + ', minmax(0, 1fr))';
+  board.style.gridTemplateRows = board.style.gridTemplateColumns;
+  board.replaceChildren();
+  given.forEach((clue, i) => {
+    const col = i % size, row = Math.floor(i / size);
+    const value = showSolution ? answer[i] : clue || entries[i];
+    const cell = button(String(value || ''), () => select(i));
+    const label = '第 ' + (row + 1) + ' 行第 ' + (col + 1) + ' 列' +
+      (irregular ? '，第 ' + (regions[i] + 1) + ' 宫' : '') +
+      (clue ? '，题目给定 ' + clue : '，' + (value || '空格'));
+    cell.className = 'cell';
+    cell.style.setProperty('--region', irregular ? regionColors[regions[i]] : regionColors[(Math.floor(regions[i] / (size === 4 ? 2 : size / 3)) + regions[i] % (size === 4 ? 2 : size / 3)) % 2]);
+    cell.setAttribute('aria-pressed', String(i === selected));
+    cell.tabIndex = i === Math.max(0, selected) ? 0 : -1;
+    cell.classList.toggle('given', Boolean(clue));
+    const wrong = Boolean(review && !showSolution && value && value !== answer[i]);
+    const empty = Boolean(review && !showSolution && !value);
+    cell.classList.toggle('wrong', wrong);
+    cell.classList.toggle('empty', empty);
+    cell.setAttribute('aria-label', label + (wrong ? '，填错' : empty ? '，未填写' : ''));
+    if (col === size - 1) cell.classList.add('edge-right');
+    else if (regions[i] !== regions[i + 1]) cell.classList.add('right');
+    if (row === size - 1) cell.classList.add('edge-bottom');
+    else if (regions[i] !== regions[i + size]) cell.classList.add('bottom');
+    board.append(cell);
+  });
+}
+
+function select(index) {
+  const board = el('board');
+  if (selected >= 0) {
+    board.children[selected].setAttribute('aria-pressed', 'false');
+  }
+  board.children[Math.max(0, selected)].tabIndex = -1;
+  selected = index;
+  const current = board.children[index];
+  current.setAttribute('aria-pressed', 'true');
+  current.tabIndex = 0;
+  current.focus({preventScroll:true});
+}
+
+function enter(value) {
+  if (expire() || review || !data.active || selected < 0) return;
+  if (data.active.puzzles[question].given[selected]) return;
+  data.active.entries[question][selected] = value;
+  persist();
+  renderBoard();
+  renderQuestions();
+  el('board').children[selected].focus({preventScroll:true});
+}
+
+document.addEventListener('keydown', event => {
+  const board = el('board');
+  if (!board.contains(event.target) || !attemptViewed()) return;
+  const {size} = testSpec[question];
+  const index = Math.max(0, selected);
+  const column = index % size, row = Math.floor(index / size);
+  const move = {
+    ArrowLeft:column > 0 ? index - 1 : index,
+    ArrowRight:column < size - 1 ? index + 1 : index,
+    ArrowUp:row > 0 ? index - size : index,
+    ArrowDown:row < size - 1 ? index + size : index
+  };
+  if (event.key in move) {
+    event.preventDefault();
+    select(move[event.key]);
+  } else if (!review && /^[1-9]$/.test(event.key) && Number(event.key) <= size) {
+    event.preventDefault();
+    if (selected < 0) select(index);
+    enter(Number(event.key));
+  } else if (!review && ['Backspace','Delete','0'].includes(event.key)) {
+    event.preventDefault();
+    if (selected < 0) select(index);
+    enter(0);
+  }
+});
+
+function renderQuestions() {
+  const attempt = attemptViewed();
+  const questions = el('questions');
+  const heading = document.createElement('h2');
+  heading.textContent = '试卷题目';
+  questions.replaceChildren(heading);
+  testSpec.forEach(({name, points}, i) => {
+    const item = button((i + 1) + '. ' + name, () => go(i));
+    const status = document.createElement('small');
+    const filled = attempt && attempt.puzzles[i].given.every((clue, cell) => clue || attempt.entries[i][cell]);
+    status.textContent = review ? review.marks[i] + ' / ' + points + ' 分' :
+      points + ' 分' + (filled ? ' · 已填满' : '');
+    item.append(status);
+    item.disabled = !attempt;
+    if (attempt && i === question) item.setAttribute('aria-current','true');
+    questions.append(item);
+  });
+}
+
+function render() {
+  const attempt = attemptViewed();
+  renderQuestions();
+  const result = el('result');
+  result.hidden = !review;
+  if (review) {
+    const score = document.createElement('h2');
+    score.textContent = review.score + ' / 100 分';
+    const details = document.createElement('p');
+    details.textContent = (review.timedOut ? '到时自动交卷' : '已交卷') + ' · 用时 ' +
+      formatTime(review.ended - review.started) + ' · ' + review.marks.filter((mark, i) => mark === testSpec[i].points).length + ' / 5 题全对';
+    result.replaceChildren(score, details);
+  }
+  el('intro').hidden = Boolean(attempt);
+  el('play').hidden = !attempt;
+  el('reset').hidden = !attempt;
+  el('fresh').hidden = !attempt;
+  el('resume').hidden = !(review && data.active);
+  el('submit').hidden = Boolean(review || !data.active);
+  if (attempt) {
+    const {name, level, size, points, irregular} = testSpec[question];
+    el('title').textContent = '第 ' + (question + 1) + ' 题 · ' + name + '数独';
+    const counts = review ? countCorrect(review, question) : null;
+    el('rule').textContent = level + '题 · ' + points + ' 分。每行、每列和每' +
+      (irregular ? '个粗线围成的区域' : '宫') + '填入 1–' + size + '，数字不能重复。' +
+      (counts ? ' 填对 ' + counts.correct + ' / ' + counts.total + ' 格，得 ' + review.marks[question] + ' 分。' : '');
+    renderBoard();
+    const keys = el('keys');
+    keys.hidden = Boolean(review);
+    keys.replaceChildren();
+    if (!review) for (const value of [...sequence(size).map(i => i + 1), 0]) {
+      keys.append(button(value || '清空', () => enter(value)));
+    }
+    el('help').textContent = review
+      ? (showSolution ? '正在显示本题的完整答案。' : '红底表示填错，黄底表示未填写。')
+      : '点选格子后输入数字。也可以用方向键移动，退格键清空。';
+    el('previous').disabled = question === 0;
+    el('next').disabled = question === testSpec.length - 1;
+    el('solution').hidden = !review;
+    el('solution').textContent = showSolution ? '查看我的作答' : '查看答案';
+  }
+  renderHistory();
+  tick();
+}
+
+function renderHistory() {
+  el('history-label').textContent = '练习历史（' + data.history.length + '）';
+  const list = el('history');
+  list.replaceChildren();
+  const sorted = data.history.slice().sort((a,b) => b.score - a.score ||
+    (a.ended - a.started) - (b.ended - b.started) || b.ended - a.ended);
+  if (!sorted.length) {
+    const item = document.createElement('li');
+    item.textContent = '交卷后，成绩会出现在这里。';
+    list.append(item);
+  }
+  sorted.forEach(record => {
+    const item = document.createElement('li');
+    const details = document.createElement('span');
+    details.textContent = record.score + ' 分 · ' + formatTime(record.ended - record.started) + ' · ' +
+      new Date(record.ended).toLocaleString('zh-CN', {hour12:false});
+    const open = button(review === record ? '回看中' : '回看', () => openRecord(record));
+    open.disabled = review === record;
+    item.append(details, open);
+    list.append(item);
+  });
+}
+
+el('start').onclick = () => start();
+el('fresh').onclick = () => start();
+el('reset').onclick = () => start(attemptViewed().puzzles);
+el('resume').onclick = () => {
+  if (expire() || !data.active) return;
+  review = null;
+  go(data.active.question);
+};
+el('submit').onclick = () => {
+  if (!expire() && window.confirm('现在交卷并查看成绩？')) {
+    if (!expire()) finish();
+  }
+};
+el('previous').onclick = () => go(question - 1);
+el('next').onclick = () => go(question + 1);
+el('solution').onclick = () => {
+  showSolution = !showSolution;
+  selected = -1;
+  render();
+};
+
+render();
+setInterval(tick, 250);
+window.addEventListener('pageshow', tick);
+document.addEventListener('visibilitychange', tick);
+</script>
+</body>
+</html>
