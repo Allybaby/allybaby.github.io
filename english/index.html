@@ -53,6 +53,14 @@ li{padding:.12em 0}li::marker{font-weight:bold}
 }
 @media(max-width:600px){header{padding:18px 5%;font-size:16px}#home{padding-top:7vh}.stage{margin-top:6vh}header button{padding:7px 11px}.deco{display:none}}
 @media(max-height:620px) and (orientation:landscape){header{padding:6px 5%}#home{padding:0}h1{font-size:24px}#hint{margin-top:3px;font-size:14px}.stage{width:calc(100svh - 136px);margin-top:18px}#start{font-size:4svh}}
+#controls{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,16px);margin-top:clamp(8px,1.6vh,22px);font-size:clamp(12px,2vh,18px)}
+#controls button,#controls select{margin:0;padding:.4em .8em;font:inherit;font-weight:700;border:2px solid var(--ink);border-radius:25px;color:var(--ink);background:white;box-shadow:0 3px var(--ink);white-space:nowrap}
+#controls #play{background:#a1e8d4;min-width:5.8em}
+#controls #show{background:#ffda63}
+#controls button:disabled{opacity:.45;cursor:default;translate:none}
+#passage .active{background:#ffea99;border-radius:4px}
+#status{font-size:14px;text-align:center;color:#8c3925}
+@media(max-width:480px){#controls{font-size:clamp(11px,3.5vw,14px)}#controls button,#controls select{padding:5px .45em}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -96,7 +104,10 @@ li{padding:.12em 0}li::marker{font-weight:bold}
 <main hidden id="read">
 <article><div class="top"><div><b id="unit"></b><h2 id="title" tabindex="-1" lang="en"></h2></div><button class="back" id="back">← 返回转盘</button></div>
 <section><div id="passage" lang="en"></div>
-<button id="show" aria-controls="questions" aria-expanded="false">展示问题 ↓</button>
+<div><div id="controls">
+<button id="play">▶ 朗读</button><button id="stop" disabled>停止</button>
+<select id="accent" aria-label="朗读口音"><option value="en-GB">英式英语</option><option value="en-US">美式英语</option></select>
+<button id="show" aria-controls="questions" aria-expanded="false">展示问题 ↓</button></div><div id="status" role="status"></div></div>
 <div hidden id="questions"><h3>模拟问题</h3><ol lang="en"></ol></div></section></article></main>
 <script>
 const texts=[
@@ -175,12 +186,65 @@ function fitReading(){
 }
 addEventListener('resize',fitReading);
 document.fonts.ready.then(fitReading);
+const synth=window.speechSynthesis;
+let sentences=[],position=0,current=null,paused=false;
+function resetVoice(){
+ if(current)current.onend=current.onerror=null;
+ current=null;
+ if(synth)synth.cancel();
+ sentences[position]?.classList.remove('active');
+ position=0;paused=false;
+ $('play').textContent='▶ 朗读';$('stop').disabled=true;
+ $('status').textContent='';
+}
+function voiceError(){
+ resetVoice();
+ $('status').textContent='无法播放，请检查系统英语语音或更换浏览器。';
+ fitReading();
+}
+function speakSentence(){
+ if(position>=sentences.length)return resetVoice();
+ const node=sentences[position];
+ const u=current=new SpeechSynthesisUtterance(node.textContent.trim().replace('39°','thirty-nine degrees').replace(/\bMr /g,'Mister '));
+ u.lang=$('accent').value;
+ const options=synth.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase()===u.lang.toLowerCase());
+ const voice=options.find(v=>/Daniel|Serena|Samantha|Natural|Google UK/i.test(v.name))||options[0];
+ if(voice)u.voice=voice;
+ u.rate=.88;
+ node.classList.add('active');
+ u.onend=()=>{
+  if(current!==u)return;
+  node.classList.remove('active');position++;speakSentence();
+ };
+ u.onerror=()=>{if(current===u)voiceError()};
+ synth.speak(u);
+}
+$('play').onclick=()=>{
+ if(!synth||!window.SpeechSynthesisUtterance)return voiceError();
+ if(current&&!paused){
+  paused=true;current.onend=current.onerror=null;synth.cancel();
+  $('play').textContent='▶ 继续';return;
+ }
+ paused=false;
+ $('status').textContent='';
+ $('play').textContent='Ⅱ 暂停';$('stop').disabled=false;
+ fitReading();speakSentence();
+};
+$('stop').onclick=$('accent').onchange=()=>{resetVoice();fitReading()};
+addEventListener('pagehide',resetVoice);
+if(synth)synth.getVoices();
 function read(i){
+ resetVoice();
  const [unit,name,color,icon,passage,qs]=texts[i];
  $('unit').textContent='Unit '+(i+1)+(unit===name?'':' · '+unit);
  $('title').textContent=name;
  $('read').style.setProperty('--unit',color);
- $('passage').innerHTML=passage.split('\n').map(line=>'<p>'+line.replace(/^([A-Z ]+:|【.】)/,'<b>$1</b>')+'</p>').join('');
+ $('passage').innerHTML=passage.split('\n').map(line=>{
+  const label=line.match(/^([A-Z ]+: |【.】)/)?.[0]||'';
+  const parts=line.slice(label.length).split(/(?<=[.!?]) +/);
+  return '<p>'+(label?'<b>'+label+'</b>':'')+parts.map(t=>'<span>'+t+'</span>').join(' ')+'</p>';
+ }).join('');
+ sentences=[...$('passage').querySelectorAll('span')];
  $('questions').querySelector('ol').innerHTML=qs.map(q=>'<li>'+q+'</li>').join('');
  reveal(false);$('home').hidden=true;$('read').hidden=false;fitReading();
  $('title').focus({preventScroll:true});window.scrollTo(0,0);
@@ -206,6 +270,7 @@ start.onclick=()=>{
  requestAnimationFrame(frame);
 };
 $('back').onclick=()=>{
+ resetVoice();
  $('read').hidden=true;$('home').hidden=false;
  rotor.style.transform='';texts.forEach((t,i)=>rotor.children[i].setAttribute('fill',t[2]));
  hint.textContent=intro;start.disabled=false;start.style.fontSize='';start.textContent='开始';
