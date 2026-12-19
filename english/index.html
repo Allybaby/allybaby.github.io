@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>朗读大转盘 · 英语朗读角</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#202e49;--red:#ff725d;color:var(--ink);font-family:"Avenir Next","PingFang SC","Microsoft YaHei",sans-serif}
+body{margin:0;background:radial-gradient(#eae6d9 1px,transparent 1.4px) 0 0/22px 22px,#fffaf0;min-height:100svh}
+button{font:inherit;color:inherit;cursor:pointer;font-weight:800;transition:translate .15s}
+button:hover{translate:0 -2px}button:active{translate:0 2px}button:focus-visible{outline:4px solid #2267ce;outline-offset:5px}
+header,header strong,header button,.back{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;max-width:1280px;margin:auto;padding:22px 5%;font-size:19px}
+header button,.back{background:white;border:2px solid;border-radius:30px;padding:8px 15px;box-shadow:0 3px var(--ink);font-size:14px;gap:7px}
+svg{display:block;overflow:visible}
+#home{text-align:center;padding:clamp(4px,2vh,28px) 0 6px}
+h1{font-size:clamp(35px,5.6vh,58px);font-weight:950;letter-spacing:.04em;margin:0;line-height:1.25}
+h1 span{position:relative}h1 span:after{content:"";position:absolute;inset:76% -3% 0;background:#ffda63;border-radius:50%;rotate:-2deg;z-index:-1}
+#hint{margin:12px 0 0;font-size:clamp(15px,2vh,19px);color:#53617a;font-weight:600}
+.stage{position:relative;width:min(94vw,68vh,660px);aspect-ratio:1;margin:clamp(25px,4vh,50px) auto 0}
+#wheel{width:100%;height:100%}
+#rotor{transform-origin:300px 300px}
+#start{position:absolute;inset:40%;border-radius:50%;background:var(--red);border:clamp(2px,.42vh,4px) solid var(--ink);box-shadow:0 5px var(--ink),inset 0 0 0 5px #ffad91;color:white;font-size:clamp(18px,min(5vw,3.6vh),34px);text-shadow:0 2px #c34737;padding:0}
+#start:disabled{cursor:wait;translate:none}
+body:has(#read:not([hidden])) header{display:none}
+#read{width:min(96%,1520px);margin:auto;padding:clamp(6px,2vh,24px) 0 12px;-webkit-text-size-adjust:100%}
+article{background:white;border:2px solid;border-radius:22px;box-shadow:0 5px var(--ink);overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--unit);padding:clamp(7px,1.5vh,18px) 3%;border-bottom:2px solid}
+.top b{font-size:clamp(12px,1.8vh,18px)}
+h2{outline:none;font-size:clamp(20px,3.7vh,42px);margin:0;line-height:1.2}
+.back{flex:none;padding:6px 12px}
+section{padding:clamp(8px,2vh,26px) 3%;font-size:var(--size,22px)}
+#passage,ol{font:500 1em/1.42 Arial,sans-serif}
+p{margin:0 0 .34em}
+p:last-child{margin:0}
+#passage b{font-size:.8em;color:#405883}
+#show{display:block;margin:clamp(7px,1.6vh,22px) auto 0;background:#ffda63;border:2px solid;padding:.42em 1.35em;border-radius:28px;box-shadow:0 3px var(--ink);font-size:clamp(14px,2vh,20px)}
+#questions{margin-top:.6em;border-top:2px dashed #ced5dd}
+h3{margin:.4em 0 .2em;font-size:.9em}
+ol{padding-left:1.5em;margin:0;font-size:.95em}
+li{padding:.12em 0}li::marker{font-weight:bold}
+.side section{display:grid;grid-template-columns:2.25fr 1fr;gap:0 2vw;grid-template-rows:auto 1fr}
+.side #questions{grid-area:1/2/3/3;margin:0;border:0;border-left:2px dashed #ced5dd;padding-left:2vw}
+.side #show{align-self:start}
+.side h3{margin-top:0}
+.side li{margin-bottom:.6em}
+@media(max-width:650px),(max-height:530px){
+ #read{padding-top:5px}article{border-radius:14px}.back{font-size:12px;padding:5px 8px}
+ h2{font-size:clamp(16px,4.7vw,21px)}.top{padding:5px 3%}
+ #passage,ol{line-height:1.28}p{margin-bottom:.22em}
+ #show{padding:4px 15px;margin-top:6px}
+ section{padding:8px 3% 10px}
+}
+@media(max-width:600px){header{padding:18px 5%;font-size:16px}#home{padding-top:7vh}.stage{margin-top:6vh}header button{padding:7px 11px}.deco{display:none}}
+@media(max-height:620px) and (orientation:landscape){header{padding:6px 5%}#home{padding:0}h1{font-size:24px}#hint{margin-top:3px;font-size:14px}.stage{width:calc(100svh - 136px);margin-top:18px}#start{font-size:4svh}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<g id="book" stroke="#202e49" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#5098f8" d="M-37-18Q-18-22 0-12Q18-22 37-18V24Q14 21 0 29Q-14 21-37 24Z"/>
+<path fill="#fff" d="M-31-26Q-15-27 0-18Q15-27 31-26V16Q13 16 0 23Q-13 16-31 16ZM0-18V22"/>
+<path fill="none" d="M-22-13l12 3m-12 8 12 3M10-10l12-3M10 1l12-3"/>
+</g>
+<g id="cup" stroke="#202e49" stroke-width="3.5" stroke-linejoin="round">
+<path fill="none" stroke-width="6" d="M-20-19H-34Q-34 3-14 4M20-19H34Q34 3 14 4"/>
+<path fill="#ffb337" d="M-5 9H5V23H-5Z"/><path fill="#ffdb54" d="M-23-27H23Q22 11 0 13Q-22 11-23-27Z"/>
+<path fill="#fff" stroke-width="2" d="M0-20L4-13L12-12L6-6L7 2L0-2L-7 2L-6-6L-12-12L-4-13Z"/>
+<rect x="-17" y="22" width="34" height="10" rx="3" fill="#ff8065"/>
+</g>
+<g id="heart" stroke="#202e49" stroke-width="3.6" stroke-linejoin="round">
+<path fill="#ff827a" d="M0 30C-65-9-19-45 0-21C19-45 65-9 0 30Z"/>
+<path d="M-26-2H-11L-5-13L3 10L10-2H26" stroke="white" stroke-width="5" fill="none"/>
+</g>
+<g id="ball" stroke="#202e49" stroke-width="3.4" stroke-linejoin="round">
+<circle r="31" fill="white"/><path fill="#364867" d="M0-12L12-3L7 11H-7L-12-3ZM-12-28L0-21L12-28Q0-34-12-28M-30-8L-22-7L-20 5L-28 12ZM30-8L22-7L20 5L28 12ZM-22 22L-14 20L-7 30ZM22 22L14 20L7 30Z"/>
+<path d="M0-12V-23M-12-3L-23-7M12-3L23-7M7 11L14 21M-7 11L-14 21" fill="none"/>
+</g>
+<path id="spark" d="M0-20Q2-3 15 0Q2 3 0 20Q-2 3-15 0Q-2-3 0-20Z" fill="#ffda57" stroke="#202e49" stroke-width="2.5"/>
+</defs></svg>
+<header><strong><svg width="39" height="34" viewBox="-42 -35 84 70"><use href="#book"/></svg>英语朗读角</strong>
+<button id="sound" aria-pressed="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></svg><span>音效开</span></button></header>
+<main id="home">
+<h1>朗读<span>大转盘</span></h1>
+<p id="hint" aria-live="polite">点击「开始」，抽取今天的朗读篇目</p>
+<div class="stage">
+<svg id="wheel" viewBox="0 0 600 600" role="img" aria-label="四篇朗读文章">
+<g class="deco"><use href="#spark" x="-15" y="103"/><use href="#spark" x="619" y="440"/><use href="#spark" transform="translate(650 406) scale(.55)"/>
+<path d="M-41 400l-17 8m25 10-9 17M622 110l13-20m0 35 22-6" stroke="#ff8961" stroke-width="8" stroke-linecap="round"/></g>
+<circle cx="300" cy="306" r="290" fill="#202e49"/>
+<circle cx="300" cy="298" r="289" fill="white" stroke="#202e49" stroke-width="5"/>
+<g id="rotor"></g>
+<path d="M278 6Q274-9 300-9Q326-9 322 6L305 54Q300 64 295 54Z" fill="#ff715b" stroke="#202e49" stroke-width="5"/>
+<circle cx="300" cy="9" r="6" fill="white"/>
+</svg>
+<button id="start">开始</button></div></main>
+<main hidden id="read">
+<article><div class="top"><div><b id="unit"></b><h2 id="title" tabindex="-1" lang="en"></h2></div><button class="back" id="back">← 返回转盘</button></div>
+<section><div id="passage" lang="en"></div>
+<button id="show" aria-controls="questions" aria-expanded="false">展示问题 ↓</button>
+<div hidden id="questions"><h3>模拟问题</h3><ol lang="en"></ol></div></section></article></main>
+<script>
+const texts=[
+["Back to school","My teacher","#99e5cf","book",
+`This is Mr Newton. He's my Maths teacher. He works in a school in a big city. He's very busy because he's got a lot of work. There are 28 children in my class. His lessons aren't slow or boring, they're very exciting. We like his lessons because they're not difficult. It's easy to learn lots of new things with him. Mr Newton's very careful when he writes; but I'm not!`,
+["What subject does Mr Newton teach?","Why is Mr Newton very busy?","Why do the children like his lessons?"]],
+["Good sports","At the activity centre","#ffe18a","cup",
+`MR STAR: Hello.
+GRANDPA: Hello, son. Where are you?
+MR STAR: Hi, Dad. I'm inside, watching Simon and Alex. They're climbing really well. Simon's climbing quickly and he's near the top of the wall. Alex is climbing slowly and carefully. Where are you, Dad?
+GRANDPA: I'm outside with Suzy. She's learning to skate.
+MR STAR: How's she doing?
+GRANDPA: Well, she isn't doing badly. She doesn't want to fall, so she's skating slowly.
+SUZY: Look at me, Grandpa! I can skate really well now, but I'm tired. Let's go inside and watch Simon.
+GRANDPA: Good idea, Suzy. See you in a minute, son. We're coming in now.`,
+["What are Simon and Alex doing?","How is Simon climbing? And Alex?","Why is Suzy skating slowly?"]],
+["Health matters","Simon’s week","#d7c4ff","heart",
+`I was at home because I wasn't well. I was ill. On Monday I had a temperature. It was 39°. On Tuesday I was worse and I had a bad headache. On Wednesday I had a terrible cough so I saw the doctor. He gave me some medicine. On Thursday I went to the hospital with Mum and had some tests. On Friday afternoon I was fine! I ate a big dinner and had a really good weekend!`,
+["What was Simon's temperature on Monday?","Where did Simon go on Thursday?","Why did Simon see the doctor?"]],
+["After school club","After school club","#aad9ff","ball",
+`【1】When Pat worked at a school she helped children. In the playground, the children walked, hopped and skipped. Some kicked and bounced a ball. The children always laughed a lot at playtime.
+【2】Tod lived in the countryside. He loved sport and he climbed and sailed every weekend. When it rained he called his friend, Fred, and they played badminton inside.
+【3】Yesterday David invited his friend Sid to go skating. It was very cold so they needed hats and scarves. It started to snow, but Sid skated on the lake. David pointed and shouted because Sid wasn't careful.`,
+["What did the children do in the playground?","Where did Sid skate yesterday?","Why did David point and shout?"]]
+];
+const $=id=>document.getElementById(id), rotor=$('rotor'), start=$('start'), hint=$('hint'), intro=hint.textContent;
+const labels=[['My teacher'],['At the activity','centre'],['Simon’s','week'],['After school','club']];
+rotor.innerHTML=texts.map((t,i)=>`<path d="M300 300V29A271 271 0 0 1 571 300Z" transform="rotate(${90*i-90} 300 300)" fill="${t[2]}" stroke="#202e49" stroke-width="4"/>`).join('')+
+texts.map((t,i)=>`<g transform="translate(${[181,419,413,188][i]} ${i<2?177:412})" text-anchor="middle" fill="#202e49" font-weight="800" font-family="Avenir Next,Arial,sans-serif">
+<use href="#${t[3]}" y="-45"/>
+<text y="12" font-size="18" letter-spacing="2">UNIT ${i+1}</text>
+${labels[i].map((s,j)=>`<text y="${45+29*j}" font-size="${i===1?26:28}">${s}</text>`).join('')}</g>`).join('');
+$('wheel').setAttribute('aria-label',texts.map(t=>t[1]).join(', '));
+let enabled=true,ctx;
+$('sound').onclick=()=>{
+ enabled=!enabled;
+ $('sound').setAttribute('aria-pressed',enabled);
+ $('sound').querySelector('span').textContent=enabled?'音效开':'音效关';
+ $('waves').setAttribute('d',enabled?'M16 9Q19 12 16 15M19 5Q25 12 19 19':'M16 9L22 15M16 15L22 9');
+};
+function tone(freq,len){
+ if(!enabled||!ctx)return;
+ const osc=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime;
+ osc.frequency.value=freq;g.gain.value=.065;g.gain.exponentialRampToValueAtTime(.0001,now+len);
+ osc.connect(g).connect(ctx.destination);osc.start();osc.stop(now+len);
+}
+function reveal(open){
+ $('questions').hidden=!open;
+ $('show').setAttribute('aria-expanded',open);
+ $('show').textContent=open?'收起问题 ↑':'展示问题 ↓';
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+$('show').onclick=()=>{
+ reveal($('questions').hidden);
+ fitReading();
+};
+function fitReading(){
+ const page=$('read');
+ if(page.hidden)return;
+ const height=document.documentElement.clientHeight;
+ function measure(side){
+  page.classList.toggle('side',side);
+  let low=8,high=36;
+  while(high-low>.15){
+   const mid=(low+high)/2;
+   page.style.setProperty('--size',mid+'px');
+   if(page.getBoundingClientRect().height<=height-1)low=mid;
+   else high=mid;
+  }
+  return low;
+ }
+ const stacked=measure(false);
+ const split=!$('questions').hidden && innerWidth>=680 ? measure(true):0;
+ page.classList.toggle('side',split>stacked);
+ page.style.setProperty('--size',Math.max(stacked,split)+'px');
+}
+addEventListener('resize',fitReading);
+document.fonts.ready.then(fitReading);
+function read(i){
+ const [unit,name,color,icon,passage,qs]=texts[i];
+ $('unit').textContent='Unit '+(i+1)+(unit===name?'':' · '+unit);
+ $('title').textContent=name;
+ $('read').style.setProperty('--unit',color);
+ $('passage').innerHTML=passage.split('\n').map(line=>'<p>'+line.replace(/^([A-Z ]+:|【.】)/,'<b>$1</b>')+'</p>').join('');
+ $('questions').querySelector('ol').innerHTML=qs.map(q=>'<li>'+q+'</li>').join('');
+ reveal(false);$('home').hidden=true;$('read').hidden=false;fitReading();
+ $('title').focus({preventScroll:true});window.scrollTo(0,0);
+}
+start.onclick=()=>{
+ if(start.disabled)return;
+ start.disabled=true;start.textContent='抽取中';start.style.fontSize='clamp(13px,min(4vw,2.6vh),24px)';
+ hint.textContent='看看会抽到哪一篇…';
+ try{ctx??=new AudioContext();ctx.resume()}catch{}
+ const i=Math.floor(Math.random()*4),angle=45-90*i, end=1800+angle;
+ let last=0,begin=performance.now();
+ function frame(now){
+  const p=Math.max(0,Math.min(1,(now-begin)/(reduced.matches?180:3700)));
+  const a=reduced.matches?angle:end*(1-(1-p)**3);
+  rotor.style.transform='rotate('+a+'deg)';
+  if(Math.floor(a/90)!==last){last=Math.floor(a/90);tone(490,.07)}
+  if(p<1){requestAnimationFrame(frame);return}
+  hint.textContent='Unit '+(i+1)+' · '+texts[i][1];
+  rotor.children[i].setAttribute('fill','#fff7c8');
+  tone(660,.3);setTimeout(()=>tone(880,.45),130);
+  setTimeout(()=>read(i),950);
+ }
+ requestAnimationFrame(frame);
+};
+$('back').onclick=()=>{
+ $('read').hidden=true;$('home').hidden=false;
+ rotor.style.transform='';texts.forEach((t,i)=>rotor.children[i].setAttribute('fill',t[2]));
+ hint.textContent=intro;start.disabled=false;start.style.fontSize='';start.textContent='开始';
+ start.focus({preventScroll:true});window.scrollTo(0,0);
+};
+</script></html>
