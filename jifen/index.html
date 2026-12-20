@@ -173,18 +173,18 @@ function clean(value,n=24){
  ensure(typeof value==='string'&&value.trim().length&&value.trim().length<=n,'名称不能为空或过长')
  return value.trim()
 }
-function integer(n){ensure(Number.isSafeInteger(n)&&Math.abs(n)<=999999,'请填写有效整数');return n}
+function pointValue(n){ensure(Number.isFinite(n)&&Math.abs(n)<=999999&&Math.round(n*100)/100===n,'积分最多保留两位小数，范围为 ±999999');return n}
 function validateBackup(data){
  const {members,cats,scores,rules}=data
  for(const table of [members,cats,rules,scores]){
   ensure(Array.isArray(table)&&new Set(table.map(x=>x.id)).size===table.length&&table.every(x=>Number.isSafeInteger(x.id)&&x.id>0&&x.id<1e10),'备份格式无效')
  }
  ensure(members.length>0)
- for(const m of members){clean(m.name,10);integer(m.base)}
+ for(const m of members){clean(m.name,10);pointValue(m.base)}
  for(const c of cats){clean(c.name,8);ensure(find(members,c.member)&&typeof c.member==='number'&&[0,1].includes(c.active))}
- for(const r of rules){clean(r.topic);clean(r.condition,72);ensure(integer(r.points))}
+ for(const r of rules){clean(r.topic);clean(r.condition,72);ensure(pointValue(r.points))}
  for(const s of scores){
-  ensure(integer(s.points)&&find(cats,s.cat)&&typeof s.cat==='number'&&typeof s.note==='string'&&typeof s.author==='string'&&typeof s.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(s.day))
+  ensure(pointValue(s.points)&&find(cats,s.cat)&&typeof s.cat==='number'&&typeof s.note==='string'&&typeof s.author==='string'&&typeof s.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(s.day))
  }
  return {members,cats,rules,scores}
 }
@@ -242,7 +242,7 @@ function changeLedger(action,b){
   ensure(u.role!=='view','当前账号只能查看')
   switch(action){
    case 'score':
-    ensure(find(d.cats,b.cat)?.active&&integer(b.points)&&/^\d{4}-\d\d-\d\d$/.test(b.day),'请选择分类、日期和非零分值')
+    ensure(find(d.cats,b.cat)?.active&&pointValue(b.points)&&/^\d{4}-\d\d-\d\d$/.test(b.day),'请选择分类、日期和非零分值')
     put(d.scores,{cat:b.cat,day:b.day,points:b.points,note:b.note||'',author:u.name});break
    case 'delete':d.scores=d.scores.filter(x=>x.id!==b.id);break
    case 'cat':{
@@ -260,12 +260,12 @@ function changeLedger(action,b){
      case 'member':{
       const name=clean(b.name,10)
       ensure(!d.members.some(m=>m.id!==b.id&&m.name===name),'成员已存在')
-      put(d.members,{name,base:integer(b.base)});break
+      put(d.members,{name,base:pointValue(b.base)});break
      }
      case 'rule':{
       const topic=clean(b.topic),condition=clean(b.condition,72)
       ensure(!d.rules.some(r=>r.id!==b.id&&r.topic===topic&&r.condition===condition),'规则已存在')
-      ensure(integer(b.points),'积分不能为零')
+      ensure(pointValue(b.points),'积分不能为零')
       const moved=b.id&&find(d.rules,b.id).topic!==topic
       const item=put(d.rules,{topic,condition,points:b.points})
       if(moved)d.rules=[...d.rules.filter(r=>r!==item),item]
@@ -311,7 +311,8 @@ function restore(){
   await api('restore',{backup:JSON.parse(await v.file.text())});page=0
  },'确认导入')
 }
-const sum=a=>a.reduce((n,x)=>n+x.points,0),signed=n=>n>0?'+'+n:String(n),color=n=>n>0?'pos':n<0?'neg':''
+const sum=(a,base=0)=>a.reduce((n,x)=>n+Math.round(x.points*100),Math.round(base*100))/100
+const signed=n=>n>0?'+'+n:String(n),color=n=>n>0?'pos':n<0?'neg':''
 const mark=n=>`<b class="${color(n)}">${signed(n)}</b>`
 const find=(a,id)=>a.find(x=>x.id===+id),cats=m=>S.cats.filter(c=>c.member===m),inWeek=x=>x.day>=week&&x.day<=days[6]
 const field=(label,key,v='',type='text',attrs='required maxlength="16"')=>`<label>${label}<input name="${key}" type="${type}" value="${esc(v)}" ${attrs}></label>`
@@ -324,7 +325,7 @@ function render(){
  days=Array.from({length:7},(_,i)=>shift(week,i))
  rows=S.members.map(m=>{
  const cs=cats(m.id),ss=S.scores.filter(s=>cs.some(c=>c.id===s.cat)),list=ss.filter(inWeek)
- return {...m,cs:cs.filter(c=>c.active||list.some(x=>x.cat===c.id)),list,total:sum(list),prior:m.base+sum(ss.filter(x=>x.day<week))}
+ return {...m,cs:cs.filter(c=>c.active||list.some(x=>x.cat===c.id)),list,total:sum(list),prior:sum(ss.filter(x=>x.day<week),m.base)}
  })
  const end=days[6],range=week.slice(0,4)+'年'+Number(week.slice(5,7))+'月'+Number(week.slice(8))+'日 – '+(end.slice(0,4)!==week.slice(0,4)?end.slice(0,4)+'年':'')+Number(end.slice(5,7))+'月'+Number(end.slice(8))+'日'
  app.innerHTML=`<header><div class="wrap bar"><strong><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHBhdGggZmlsbD0iI2ZmYzQzZCIgc3Ryb2tlPSIjZWQ5MjE5IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTIxIDZRMjYgLTIgMzEgNkwzNiAxNUw0NiAxN1E1NCAxOSA0OCAyNkw0MSAzM0w0MiA0M1E0MiA1MSAzNSA0OEwyNiA0M0wxNiA0OFE4IDUxIDEwIDQyTDExIDMyTDQgMjVRLTEgMTggNyAxNkwxNyAxNVoiLz48cGF0aCBkPSJNMTggMjN2M20xNS0zdjNtLTExIDRxNCA1IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNTYzMzIxIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMyAyOWgzbTIwIDBoMyIgc3Ryb2tlPSIjZmY4ODYzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=">星星积分簿</strong><nav>${pages.map((p,i)=>btn('page:'+i,p,['grid','list','users','读书'][i],i===page?'chosen':'')).join('')}</nav>
@@ -336,7 +337,7 @@ function render(){
  if(date){date.onclick=()=>date.showPicker?.();date.onchange=()=>{if(date.value){week=mon(date.value);render()}}}
 }
 function board(){
- return `<div class="cards">${rows.map((m,i)=>`<article class="theme${i%2}"><img src="${i%2?'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2I5ZWJkOSIgZD0iTTAgMTUwUTM2IDExNCAxMDQgMTI3UTE1NyA5NiAyMTAgMTA2VjE1MCIvPgo8cGF0aCBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODgiIGQ9Ik0xNDIgNDFxMS0xMiAxNC0xMmExNiAxNiAwIDAgMSAzMSAxcTEyLTEgMTUgMTFaIi8+CjxwYXRoIGZpbGw9IiNmY2I4MzQiIGQ9Ik00MSAzMnEyIDEwIDEwIDEyLTkgMi0xMCAxMS0zLTEwLTExLTExIDktMiAxMS0xMk0xNzMgNjNsMyA3IDggMi04IDMtMyA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiMyNjRiNDEiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9IiM3MWQzYWUiPgo8cGF0aCBmaWxsPSIjNDZhZThiIiBkPSJNOTEgMzlxNS0zMCAyNC02IDI0LTE2IDIzIDEzIDI5LTQgMTQgMjAgMjQgNSAzIDIyIDIzIDUgNCAyMCAxOS0yIDE1IDE2bC00MiA5WiIvPgo8cGF0aCBkPSJNODMgMTUyTDgxIDExMFEzOCAxMDUgNDggNzVRNTEgNjQgNjYgNjFRNzcgMjMgMTE3IDMzUTE1MCAzOSAxNDkgODFRMTQ3IDEyMiAxNzQgMTI0UTE4OCAxMjQgMTkyIDExMVEyMDIgMTQ2IDE2MSAxNTIiLz4KPHBhdGggZmlsbD0iI2ZmZjVjNSIgc3Ryb2tlPSJub25lIiBkPSJNODYgMTEzUTEyNSAxMDcgMTMyIDE1Mkg3OFoiLz4KPHBhdGggZmlsbD0ibm9uZSIgZD0iTTgyIDExMHEyMSA0IDM0LTVNNzMgOTBxMTAgOSAyMC0xIi8+CjxnIGZpbGw9IiMyMDNkMzYiIHN0cm9rZT0ibm9uZSI+PGVsbGlwc2UgY3g9Ijc5IiBjeT0iNjkiIHJ4PSI0IiByeT0iNS41Ii8+PGVsbGlwc2UgY3g9IjExNyIgY3k9IjY4IiByeD0iNCIgcnk9IjUuNSIvPjxjaXJjbGUgY3g9IjU3IiBjeT0iODAiIHI9IjIiLz48Y2lyY2xlIGN4PSI2NiIgY3k9IjgwIiByPSIyIi8+PGVsbGlwc2UgY3g9IjEyMiIgY3k9IjgwIiByeD0iOSIgcnk9IjUiIGZpbGw9IiNmZjk3ODAiLz48Y2lyY2xlIGN4PSIxMzEiIGN5PSI1MyIgcj0iNCIgZmlsbD0iIzQzYjI4YyIvPjxjaXJjbGUgY3g9IjEyMSIgY3k9IjQ4IiByPSIyLjgiIGZpbGw9IiM0M2IyOGMiLz48L2c+CjxwYXRoIGZpbGw9IiNmZmNiNDAiIGQ9Ik04MCAxNDZMMzUgOTMgMzMgNzMgNTIgODAgOTggMTM0WiIvPjxwYXRoIGZpbGw9IiNmZmYxY2UiIGQ9Ik0zNSA5M0wzMyA3MyA1MiA4MFoiLz48cGF0aCBkPSJNMzQgODJsNy01LTgtNFoiIGZpbGw9IiMyOTRiNDEiLz4KPHBhdGggZD0iTTcyIDEyMXEtMTctMi0xMyAxMiA1IDEwIDIxIDFNMTIxIDEyOHEtMjUtMjAtMzEtNS01IDEzIDIwIDE3Ii8+CjxwYXRoIGZpbGw9IiNmZmZkZmEiIGQ9Ik0yOSAxNTFsMTEtMTNoNzVsMTkgMTNaIi8+PC9nPjwvc3ZnPgo=':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2ZmZGY5ZCIgZD0iTTAgMTUwUTYyIDEwNCAxMjQgMTIyUTE2NiA5NSAyMTAgOTVWMTUwIi8+CjxwYXRoIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIgZD0iTTE0MiA0MGExMiAxMiAwIDAgMSAxMi0xMWExNyAxNyAwIDAgMSAzMy0xcTE0LTEgMTYgMTJaIi8+CjxwYXRoIGZpbGw9IiNmZmI3MmIiIGQ9Ik0zNyAzOHEyIDExIDEwIDEyLTkgMi0xMCAxMi0zLTExLTExLTEyIDktMiAxMS0xMk0xNTQgNjRsNCA3IDggMi04IDMtNCA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiM2NzNkMjciIHN0cm9rZS13aWR0aD0iMy4zIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjZmZiNTQwIj4KPHBhdGggZD0iTTE0MyAxMzNRMTc3IDEzMCAxNzQgMTA3QzE3MSA5MiAxOTAgOTEgMTkwIDEwOFExOTIgMTQ1IDE0MyAxNDlaIi8+CjxwYXRoIGZpbGw9IiM3NTQzMmUiIHN0cm9rZT0ibm9uZSIgZD0iTTE3NiAxMTVsMTMgNC0yIDYtMTItNG0tNyA4IDggOC01IDUtOC0xMCIvPgo8cGF0aCBkPSJNNjQgMTQ2UTY1IDkwIDEwMiA4OFExNTAgODUgMTU1IDE0OVoiLz4KPGNpcmNsZSBjeD0iNjQiIGN5PSI0OCIgcj0iMTciLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI0NiIgcj0iMTciLz4KPGcgZmlsbD0iI2ZmZGZhZSIgc3Ryb2tlPSJub25lIj48Y2lyY2xlIGN4PSI2NCIgY3k9IjQ4IiByPSIxMCIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjQ2IiByPSIxMCIvPjwvZz4KPHBhdGggZD0iTTQ4IDc2UTUxIDMxIDEwMCAzMFExNDYgMjcgMTU0IDcyQzE2MiAxMDEgMTMzIDExMyAxMDIgMTEzUzQwIDEwNiA0OCA3NloiLz4KPGcgc3Ryb2tlPSJub25lIj48cGF0aCBmaWxsPSIjZmZmNmQ5IiBkPSJNNTQgOTRRNTEgNzUgNzggODBRMTAyIDY3IDExNyA3OVExNDMgNzIgMTQ4IDkyUTE0NCAxMDkgMTAzIDExMVE2NCAxMTEgNTQgOTQiLz4KPHBhdGggZmlsbD0iIzczNDEyNiIgZD0iTTgzIDMzbDEwLTJxLTIgMjgtMTAgMk05OSAzMWgxMHEtNCAzMy0xMCAwbTE2IDEgMTAgM3EtMTAgMjItMTAtM001MCA2NnEyNyA4LTIgOG0wIDZxMjEgMiAwIDltMTA1LTI0cS0yNSAxMSAyIDltMCA2cS0yMyA2IDAgOSIvPgo8ZyBmaWxsPSIjNDUyYzIyIj48ZWxsaXBzZSBjeD0iNzgiIGN5PSI3MiIgcng9IjQiIHJ5PSI1LjUiLz48ZWxsaXBzZSBjeD0iMTIxIiBjeT0iNzEiIHJ4PSI0IiByeT0iNS41Ii8+PHBhdGggZD0iTTk0IDc4cTUtNCAxMSAwLTQgOS0xMSAwIi8+PC9nPgo8ZyBmaWxsPSIjZmY5MzcyIj48ZWxsaXBzZSBjeD0iNjgiIGN5PSI4MiIgcng9IjgiIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEzMiIgY3k9IjgxIiByeD0iOCIgcnk9IjQiLz48L2c+PC9nPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xMDAgODFxLTQgOS0xMSA0bTExLTRxNSA5IDExIDQiLz4KPHBhdGggZmlsbD0iI2ZmZmFmMCIgZD0iTTQyIDEwMlE2OSA5NSA5NiAxMTFRMTE4IDk3IDE0OCAxMDNMMTM5IDE0Nkg1NVoiLz4KPHBhdGggZmlsbD0iIzc1YjNmNSIgZD0iTTM4IDEwN1E2OSAxMDMgOTYgMTE2UTExOCAxMDUgMTUxIDEwOEwxNDIgMTQ3UTExOSAxNDUgOTYgMTUxUTcyIDE0NSA1MCAxNDdaIi8+CjxwYXRoIGQ9Ik05NiAxMTZ2MzQiLz48ZWxsaXBzZSBjeD0iNDkiIGN5PSIxMjciIHJ4PSIxMSIgcnk9IjEwIi8+PGVsbGlwc2UgY3g9IjE0MiIgY3k9IjEyNyIgcng9IjExIiByeT0iMTAiLz4KPC9nPjxwYXRoIGZpbGw9IiNmZmY1YmEiIGQ9Ik03MiAxMTlsMyA1IDYgMS01IDQgMSA2LTYtMy01IDIgMS02LTQtNCA2LTFaIi8+PC9zdmc+Cg=='}" alt=""><h2><i></i>${esc(m.name)}</h2><div class="stats">${[['本周积分',signed(m.total)],['上周结余',m.prior],['累计积分',m.prior+m.total]].map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')}</div></article>`).join('')}</div>
+ return `<div class="cards">${rows.map((m,i)=>`<article class="theme${i%2}"><img src="${i%2?'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2I5ZWJkOSIgZD0iTTAgMTUwUTM2IDExNCAxMDQgMTI3UTE1NyA5NiAyMTAgMTA2VjE1MCIvPgo8cGF0aCBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODgiIGQ9Ik0xNDIgNDFxMS0xMiAxNC0xMmExNiAxNiAwIDAgMSAzMSAxcTEyLTEgMTUgMTFaIi8+CjxwYXRoIGZpbGw9IiNmY2I4MzQiIGQ9Ik00MSAzMnEyIDEwIDEwIDEyLTkgMi0xMCAxMS0zLTEwLTExLTExIDktMiAxMS0xMk0xNzMgNjNsMyA3IDggMi04IDMtMyA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiMyNjRiNDEiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9IiM3MWQzYWUiPgo8cGF0aCBmaWxsPSIjNDZhZThiIiBkPSJNOTEgMzlxNS0zMCAyNC02IDI0LTE2IDIzIDEzIDI5LTQgMTQgMjAgMjQgNSAzIDIyIDIzIDUgNCAyMCAxOS0yIDE1IDE2bC00MiA5WiIvPgo8cGF0aCBkPSJNODMgMTUyTDgxIDExMFEzOCAxMDUgNDggNzVRNTEgNjQgNjYgNjFRNzcgMjMgMTE3IDMzUTE1MCAzOSAxNDkgODFRMTQ3IDEyMiAxNzQgMTI0UTE4OCAxMjQgMTkyIDExMVEyMDIgMTQ2IDE2MSAxNTIiLz4KPHBhdGggZmlsbD0iI2ZmZjVjNSIgc3Ryb2tlPSJub25lIiBkPSJNODYgMTEzUTEyNSAxMDcgMTMyIDE1Mkg3OFoiLz4KPHBhdGggZmlsbD0ibm9uZSIgZD0iTTgyIDExMHEyMSA0IDM0LTVNNzMgOTBxMTAgOSAyMC0xIi8+CjxnIGZpbGw9IiMyMDNkMzYiIHN0cm9rZT0ibm9uZSI+PGVsbGlwc2UgY3g9Ijc5IiBjeT0iNjkiIHJ4PSI0IiByeT0iNS41Ii8+PGVsbGlwc2UgY3g9IjExNyIgY3k9IjY4IiByeD0iNCIgcnk9IjUuNSIvPjxjaXJjbGUgY3g9IjU3IiBjeT0iODAiIHI9IjIiLz48Y2lyY2xlIGN4PSI2NiIgY3k9IjgwIiByPSIyIi8+PGVsbGlwc2UgY3g9IjEyMiIgY3k9IjgwIiByeD0iOSIgcnk9IjUiIGZpbGw9IiNmZjk3ODAiLz48Y2lyY2xlIGN4PSIxMzEiIGN5PSI1MyIgcj0iNCIgZmlsbD0iIzQzYjI4YyIvPjxjaXJjbGUgY3g9IjEyMSIgY3k9IjQ4IiByPSIyLjgiIGZpbGw9IiM0M2IyOGMiLz48L2c+CjxwYXRoIGZpbGw9IiNmZmNiNDAiIGQ9Ik04MCAxNDZMMzUgOTMgMzMgNzMgNTIgODAgOTggMTM0WiIvPjxwYXRoIGZpbGw9IiNmZmYxY2UiIGQ9Ik0zNSA5M0wzMyA3MyA1MiA4MFoiLz48cGF0aCBkPSJNMzQgODJsNy01LTgtNFoiIGZpbGw9IiMyOTRiNDEiLz4KPHBhdGggZD0iTTcyIDEyMXEtMTctMi0xMyAxMiA1IDEwIDIxIDFNMTIxIDEyOHEtMjUtMjAtMzEtNS01IDEzIDIwIDE3Ii8+CjxwYXRoIGZpbGw9IiNmZmZkZmEiIGQ9Ik0yOSAxNTFsMTEtMTNoNzVsMTkgMTNaIi8+PC9nPjwvc3ZnPgo=':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2ZmZGY5ZCIgZD0iTTAgMTUwUTYyIDEwNCAxMjQgMTIyUTE2NiA5NSAyMTAgOTVWMTUwIi8+CjxwYXRoIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIgZD0iTTE0MiA0MGExMiAxMiAwIDAgMSAxMi0xMWExNyAxNyAwIDAgMSAzMy0xcTE0LTEgMTYgMTJaIi8+CjxwYXRoIGZpbGw9IiNmZmI3MmIiIGQ9Ik0zNyAzOHEyIDExIDEwIDEyLTkgMi0xMCAxMi0zLTExLTExLTEyIDktMiAxMS0xMk0xNTQgNjRsNCA3IDggMi04IDMtNCA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiM2NzNkMjciIHN0cm9rZS13aWR0aD0iMy4zIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjZmZiNTQwIj4KPHBhdGggZD0iTTE0MyAxMzNRMTc3IDEzMCAxNzQgMTA3QzE3MSA5MiAxOTAgOTEgMTkwIDEwOFExOTIgMTQ1IDE0MyAxNDlaIi8+CjxwYXRoIGZpbGw9IiM3NTQzMmUiIHN0cm9rZT0ibm9uZSIgZD0iTTE3NiAxMTVsMTMgNC0yIDYtMTItNG0tNyA4IDggOC01IDUtOC0xMCIvPgo8cGF0aCBkPSJNNjQgMTQ2UTY1IDkwIDEwMiA4OFExNTAgODUgMTU1IDE0OVoiLz4KPGNpcmNsZSBjeD0iNjQiIGN5PSI0OCIgcj0iMTciLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI0NiIgcj0iMTciLz4KPGcgZmlsbD0iI2ZmZGZhZSIgc3Ryb2tlPSJub25lIj48Y2lyY2xlIGN4PSI2NCIgY3k9IjQ4IiByPSIxMCIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjQ2IiByPSIxMCIvPjwvZz4KPHBhdGggZD0iTTQ4IDc2UTUxIDMxIDEwMCAzMFExNDYgMjcgMTU0IDcyQzE2MiAxMDEgMTMzIDExMyAxMDIgMTEzUzQwIDEwNiA0OCA3NloiLz4KPGcgc3Ryb2tlPSJub25lIj48cGF0aCBmaWxsPSIjZmZmNmQ5IiBkPSJNNTQgOTRRNTEgNzUgNzggODBRMTAyIDY3IDExNyA3OVExNDMgNzIgMTQ4IDkyUTE0NCAxMDkgMTAzIDExMVE2NCAxMTEgNTQgOTQiLz4KPHBhdGggZmlsbD0iIzczNDEyNiIgZD0iTTgzIDMzbDEwLTJxLTIgMjgtMTAgMk05OSAzMWgxMHEtNCAzMy0xMCAwbTE2IDEgMTAgM3EtMTAgMjItMTAtM001MCA2NnEyNyA4LTIgOG0wIDZxMjEgMiAwIDltMTA1LTI0cS0yNSAxMSAyIDltMCA2cS0yMyA2IDAgOSIvPgo8ZyBmaWxsPSIjNDUyYzIyIj48ZWxsaXBzZSBjeD0iNzgiIGN5PSI3MiIgcng9IjQiIHJ5PSI1LjUiLz48ZWxsaXBzZSBjeD0iMTIxIiBjeT0iNzEiIHJ4PSI0IiByeT0iNS41Ii8+PHBhdGggZD0iTTk0IDc4cTUtNCAxMSAwLTQgOS0xMSAwIi8+PC9nPgo8ZyBmaWxsPSIjZmY5MzcyIj48ZWxsaXBzZSBjeD0iNjgiIGN5PSI4MiIgcng9IjgiIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEzMiIgY3k9IjgxIiByeD0iOCIgcnk9IjQiLz48L2c+PC9nPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xMDAgODFxLTQgOS0xMSA0bTExLTRxNSA5IDExIDQiLz4KPHBhdGggZmlsbD0iI2ZmZmFmMCIgZD0iTTQyIDEwMlE2OSA5NSA5NiAxMTFRMTE4IDk3IDE0OCAxMDNMMTM5IDE0Nkg1NVoiLz4KPHBhdGggZmlsbD0iIzc1YjNmNSIgZD0iTTM4IDEwN1E2OSAxMDMgOTYgMTE2UTExOCAxMDUgMTUxIDEwOEwxNDIgMTQ3UTExOSAxNDUgOTYgMTUxUTcyIDE0NSA1MCAxNDdaIi8+CjxwYXRoIGQ9Ik05NiAxMTZ2MzQiLz48ZWxsaXBzZSBjeD0iNDkiIGN5PSIxMjciIHJ4PSIxMSIgcnk9IjEwIi8+PGVsbGlwc2UgY3g9IjE0MiIgY3k9IjEyNyIgcng9IjExIiByeT0iMTAiLz4KPC9nPjxwYXRoIGZpbGw9IiNmZmY1YmEiIGQ9Ik03MiAxMTlsMyA1IDYgMS01IDQgMSA2LTYtMy01IDIgMS02LTQtNCA2LTFaIi8+PC9zdmc+Cg=='}" alt=""><h2><i></i>${esc(m.name)}</h2><div class="stats">${[['本周积分',signed(m.total)],['上周结余',m.prior],['累计积分',sum(m.list,m.prior)]].map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')}</div></article>`).join('')}</div>
  <section class="panel"><div class="heading"><h2>${icon('grid')}每日积分</h2>${edit?btn('cats','分类设置','settings','outline'):''}</div>
  <div class="scroll"><table><thead><tr><th rowspan="2">日期</th>${rows.map((m,i)=>`<th class="group theme${i%2}" colspan="${m.cs.length+1}"><i></i>${esc(m.name)}</th>`).join('')}</tr>
  <tr>${rows.map(m=>m.cs.map(c=>`<th><span style="color:${({晨读:'#ee9a1f',育苗:'#41aa77',体育:'#ef8745',读书:'#548ceb',练字:'#9b77dc',睡眠:'#697add'})[c.name]||'#ed991c'}">${icon(c.name)}</span>${esc(c.name)}</th>`).join('')+'<th class="sub">小计</th>').join('')}</tr></thead>
@@ -363,7 +364,7 @@ function manage(){
  return `<section class="panel"><div class="heading"><h2>积分成员</h2></div>${rows.map(m=>`<div class="row"><div>${esc(m.name)}<small>初始积分 ${m.base} · ${m.cs.map(c=>esc(c.name)).join('、')}</small></div>${edit?btn('cats:'+m.id,'分类设置','','outline'):''}${admin?btn('member:'+m.id,'编辑'):''}</div>`).join('')}</section>${admin?`<section class="panel"><div class="heading"><h2>登录账号与权限</h2>${S.demo?btn('setup','启用家庭账本','','outline'):btn('user','添加账号','plus','outline')}</div>${S.demo?'<p>启用后，可为家人设置管理员、可编辑或仅查看账号。</p>':S.users.map(u=>`<div class="row"><div>${esc(u.name)} · ${roles[u.role]}</div>${btn('user:'+u.id,'编辑')}</div>`).join('')}</section>`:''}`
 }
 // Read arithmetic only. Exact fractions avoid rounding away a fractional point.
-function evaluatePoints(source,allowZero=false){
+function evaluatePoints(source,allowZero=false,preview=null){
  const invalid=()=>{throw Error('请检查数字、运算符和括号')}
  if(source.length>120)throw Error('算式过长')
  const text=source.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
@@ -408,24 +409,28 @@ function evaluatePoints(source,allowZero=false){
  }
  const [n,d]=expression()
  if(i!==tokens.length)invalid()
- if(n%d!==0n)throw Error('计算结果需为整数，不会自动取整')
- const result=Number(n/d)
+ // Round once, at the end, with ties away from zero.
+ const scaled=(n<0n?-n:n)*100n,den=d<0n?-d:d
+ const cents=(2n*scaled+den)/(2n*den)
+ if(preview)preview.rounded=scaled%den!==0n
+ const result=Number((n<0n)!==(d<0n)?-cents:cents)/100
  if(Math.abs(result)>999999)throw Error('结果须在 −999999 至 999999 之间')
  if(!allowZero&&!result)throw Error('加扣分结果不能为 0')
  return result
 }
 function pointsField(label,key,value=''){
- return field(label,key,value,'text','required maxlength="120" autocomplete="off" inputmode="decimal" data-arithmetic aria-describedby="calculation" placeholder="例如 30+5−10 或 (10+5)×2"')+
+ return field(label,key,value,'text','required maxlength="120" autocomplete="off" inputmode="decimal" data-arithmetic aria-describedby="calculation" placeholder="例如 45.2+11 或 (10+5)×2"')+
  '<div class="math-keys">'+['+','−','×','÷','(',')'].map(op=>btn('operator:'+op,op)).join('')+
  '<button type="button" data-do="clearPoints">清空</button></div><output id="calculation" aria-live="polite"></output>'
 }
 function previewPoints(input){
  const out=$('#calculation')
  out.className=''
- if(!input.value.trim()){out.textContent='可输入数字或算式，保存时计入结果';return}
+ if(!input.value.trim()){out.textContent='支持小数和算式，结果最多保留两位小数';return}
  try{
-  const result=evaluatePoints(input.value,input.name==='base')
-  out.textContent='计算结果　'+result+' 分'
+  const info={}
+  const result=evaluatePoints(input.value,input.name==='base',info)
+  out.textContent='计算结果　'+result+' 分'+(info.rounded?'（已四舍五入到小数点后两位）':'')
   out.className=color(result)
  }catch(e){out.textContent=e.message;out.className='neg'}
 }
@@ -448,7 +453,10 @@ function modal(title,html,save,label='保存'){
  if(calc)data[calc.name]=evaluatePoints(calc.value,calc.name==='base')
  const next=await save(data)
  dlg.close();render();toast('已保存');if(next)next()
- }catch(x){$('.error').textContent=x.message}finally{if(button)button.disabled=false}
+ }catch(x){
+  if(calc&&$('#calculation').textContent===x.message)calc.focus()
+  else dlg.querySelector('.error').textContent=x.message
+ }finally{if(button)button.disabled=false}
  }
 }
 const memberSelect=m=>select('积分成员','member',rows.map(x=>[x.id,x.name]),m)
