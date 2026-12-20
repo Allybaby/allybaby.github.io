@@ -1,0 +1,625 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星星积分簿 · 家庭积分管理</title><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHBhdGggZmlsbD0iI2ZmYzQzZCIgc3Ryb2tlPSIjZWQ5MjE5IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTIxIDZRMjYgLTIgMzEgNkwzNiAxNUw0NiAxN1E1NCAxOSA0OCAyNkw0MSAzM0w0MiA0M1E0MiA1MSAzNSA0OEwyNiA0M0wxNiA0OFE4IDUxIDEwIDQyTDExIDMyTDQgMjVRLTEgMTggNyAxNkwxNyAxNVoiLz48cGF0aCBkPSJNMTggMjN2M20xNS0zdjNtLTExIDRxNCA1IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNTYzMzIxIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMyAyOWgzbTIwIDBoMyIgc3Ryb2tlPSIjZmY4ODYzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo="><style>*{box-sizing:border-box}
+:root{--line:#eeeae3;--ink:#302e2a;--muted:#86847f;--accent:#ec761a}
+body{margin:0;background:#faf9f6;color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,.bar,strong,nav,.wrap.toolbar,.toolbar,.dates,.dates label,.actions,h2,.heading,.row,.hint,footer,.quick,.check{display:flex;align-items:center;gap:8px}
+button{cursor:pointer;justify-content:center;background:none;border:0;font-size:14px;font-weight:550;padding:8px;border-radius:10px;transition:background .15s;white-space:nowrap}
+button:hover{background:#f6f4ef}
+button:active{transform:translateY(1px)}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{width:min(1180px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar{height:74px;gap:68px}
+.bar strong{font-size:22px;letter-spacing:1px;font-weight:800;white-space:nowrap}
+.bar img{width:39px;transform:rotate(-8deg)}
+nav{height:100%;gap:36px}
+nav button{color:#686762;font-size:15px;height:100%;border-radius:0;position:relative;padding:0 4px}
+nav button:hover{background:none;color:var(--accent)}
+.chosen{color:var(--accent);font-weight:650}
+.chosen:after{content:'';position:absolute;bottom:0;width:100%;height:3px;border-radius:4px;background:#ff8e31}
+.account,.right{margin-left:auto;position:relative}
+.account button{font-size:15px}
+.account small{background:#fff3df;color:#ad6a20;padding:3px 7px;border-radius:6px;font-size:12px}
+.account svg{width:15px}
+aside{position:absolute;right:0;top:100%;z-index:4;background:white;border-radius:12px;padding:8px;box-shadow:0 4px 20px #32240820}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffe4b8;color:#995214;font-weight:bold}
+.toolbar{margin:32px 0 24px;gap:12px}
+h1,h2{margin:0}
+h1{font-size:28px;letter-spacing:1px;margin-right:12px}
+h2{font-size:19px}
+.dates,.outline,.primary{height:40px;background:white;border:1px solid #e4e0d8;border-radius:10px;box-shadow:0 2px 3px #43320004}
+.dates{gap:0;font-weight:550;font-size:14px}
+.dates button{height:100%;padding:0 10px}
+.dates label{position:relative;padding:0 8px}
+.dates input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.dates svg{width:17px}
+.actions{margin-left:auto;gap:12px}
+.outline{padding:0 15px}
+.primary{background:#ff892e;color:white;border-color:#f98228;padding:0 20px;box-shadow:0 2px 4px #ef76221a;font-size:15px;font-weight:650}
+.primary:hover{background:#ed751d}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:24px}
+.theme0{--bg:#fff2da;--border:#f6e2bd;--dot:#ffa42c;--deep:#df7413}
+.theme1{--bg:#e3f7ef;--border:#ccebdd;--dot:#43bd94;--deep:#14966d}
+article{position:relative;overflow:hidden;isolation:isolate;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:23px 26px 19px}
+article img{position:absolute;right:0;bottom:0;width:35%;max-height:100%;object-fit:contain;object-position:right bottom;z-index:-1}
+i{display:inline-block;background:var(--dot);width:10px;height:10px;border-radius:50%}
+.stats{display:flex;align-items:center;margin-top:17px;font-size:13px;color:#6d6a62}
+.stats div{position:relative;padding:0 min(2vw,30px)}
+.stats div:first-child{padding-left:0}
+.stats div+div:before{content:'';position:absolute;left:0;top:11%;width:1px;height:70%;background:#604c2622}
+.stats strong{font:700 26px/36px Arial;color:var(--ink);margin-top:4px}
+.stats div:first-child strong{font-size:34px;color:var(--deep)}
+.panel{background:white;border:1px solid #eae6de;border-radius:19px;overflow:hidden;box-shadow:0 3px 10px #48341004;margin-bottom:18px}
+.heading{justify-content:space-between;padding:18px 24px}
+.heading .outline{height:34px;font-size:13px;padding:0 12px}
+.heading h2 svg{color:var(--accent);width:22px;height:22px}
+.scroll{overflow:auto}
+table{border-spacing:0;width:100%;font-size:14px;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+td,th{border-top:1px solid var(--line);border-right:1px solid var(--line);padding:0;min-width:78px;height:46px}
+tr>:last-child{border-right:none}
+thead th{height:42px;font-weight:550;background:#fcfbf8;padding:0 10px}
+thead tr:first-child th:first-child,td:first-child{min-width:130px;position:sticky;left:0;z-index:1;background:#fcfbf8;font-weight:550}
+td:first-child{background:white}
+.group{background:var(--bg);font-size:15px}
+.group i{margin-right:8px;width:8px;height:8px;vertical-align:2px}
+th svg{width:17px;vertical-align:-5px;margin-right:5px}
+td span{font-size:13px;color:#94928e;margin-left:6px;font-weight:400}
+td.sub,th.sub{background:#faf9f6;font-weight:650}
+.today td,.today td:first-child{background:#fff9ed}
+.today td:first-child,.today span{color:#d97516}
+.cell{width:100%;height:100%;border-radius:0;font-size:16px}
+.cell:hover{background:#ffefce;box-shadow:inset 0 0 0 1px #ffbc6f}
+em{font-style:normal;color:#c0bfb9}
+b{font-family:Arial;font-size:16px;font-weight:600}
+.pos{color:#159566}.neg,.danger,.error{color:#e85d50}
+tfoot td,tfoot td:first-child,tfoot td.sub{background:#faf9f5;height:51px;font-weight:650}
+tfoot b,.sub b{font-weight:700}
+.hint{padding:15px 22px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.hint svg{width:16px}
+.hint span{flex:1}
+.hint i{width:8px;height:8px;margin-left:10px}
+.green{background:#19a875}.red{background:#f17266}
+footer{justify-content:center;color:var(--muted);font-size:13px;margin:20px 0 35px}
+footer button{color:#bf651c;font-size:13px}
+.row{padding:14px 24px;border-top:1px solid var(--line);gap:18px}
+.row div{flex:1;overflow-wrap:anywhere}
+.row small{display:block;color:var(--muted);margin-top:5px}
+dialog,.login{width:min(430px,94vw);border:none;border-radius:20px;padding:25px;color:inherit}
+.login{margin:14vh auto;text-align:center}
+.login h1{font-size:22px;margin:12px}
+dialog::backdrop{background:#34260e55;backdrop-filter:blur(3px)}
+form .heading,form .row{padding:6px 0}
+form label{display:block;margin:13px 0;font-size:14px;text-align:left}
+form input:not([type=checkbox]),select{display:block;margin-top:6px;border:1px solid #dedbd3;width:100%;padding:10px;border-radius:9px;background:white;font-size:16px}
+form .primary,.wide{width:100%;margin-top:16px}
+p{color:#75726b;font-size:14px;line-height:1.7;margin:18px 24px}
+form p{margin:12px 0}
+.quick button{flex:1;background:#f7f7f4}
+.quick button:hover{background:#fff1d5}
+#toast:not(:empty){position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#393630;color:white;padding:10px 20px;border-radius:10px;z-index:8}
+@media(max-width:1000px){
+.bar{gap:36px}nav{gap:18px}article{padding:18px}.stats div{padding:0 1.5vw}.stats strong{font-size:22px}.stats div:first-child strong{font-size:28px}
+}
+@media(max-width:800px){
+.wrap{width:94%}.bar,.toolbar{flex-wrap:wrap;height:auto;gap:8px}.bar{padding-top:8px}.bar strong{font-size:18px}.bar img{width:32px}nav{order:3;width:100%;justify-content:space-around;height:44px;gap:0}nav button{font-size:14px}.account button{padding:4px;font-size:13px}.account small{display:none}
+.toolbar{margin:18px 0 14px}h1{font-size:22px;margin:0}.dates{order:3;font-size:13px;flex:1;justify-content:space-between}.dates label{padding:0;gap:4px}.dates button{padding:0 6px}.toolbar>.outline{order:4}.actions{gap:6px}.outline,.primary{padding:0 10px;font-size:14px}.actions button,.dates,.toolbar>.outline{height:36px}
+.cards{gap:10px;margin-bottom:14px}article{padding:14px;border-radius:15px}article img{width:30%}.stats{gap:12px;font-size:12px;margin-top:10px}.stats div{padding:0}.stats div+div:before{display:none}h2{font-size:16px}.heading{padding:13px 14px}.row{padding:12px;gap:6px}.hint{padding:12px;font-size:11px;gap:4px}thead tr:first-child th:first-child,td:first-child{min-width:86px}td span{margin:0;font-size:11px}td,th{min-width:70px}.cell,b{font-size:14px}footer{font-size:11px;gap:0}
+}
+@media(max-width:680px){
+article{padding:12px 10px}article img{width:44%;bottom:auto;top:0;clip-path:inset(0 0 0 0 round 0 0 0 28px)}article h2{font-size:15px;gap:4px}article i{width:7px;height:7px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:3px;font-size:11px}.stats div:first-child{grid-column:span 2}.stats strong,.stats div:first-child strong{font-size:18px;line-height:1.15;margin-top:2px}.stats div:first-child strong{font-size:25px}.dates svg{width:14px}
+}
+@media print{body{background:white}header,.actions,.toolbar>.outline,.dates button,.heading button,footer,.hint,.row button{display:none}.wrap{width:100%}.scroll{overflow:visible}th,td,thead tr:first-child th:first-child,td:first-child{min-width:0;padding:0 2px}*{print-color-adjust:exact}article img{width:25%}.stats div{padding:0 10px}@page{size:landscape;margin:10mm}}
+.sort-tip{display:block;color:#817d76;margin:0 0 10px}
+.sort-list{position:relative;max-height:45vh;overflow:auto;overscroll-behavior:contain;overflow-anchor:none}
+.sort-list .row{gap:10px;height:53px;padding:4px 6px 4px 0;background:#fff}
+.grip{cursor:grab;touch-action:none;color:#99948b;width:38px;height:42px;user-select:none;-webkit-user-select:none}
+.grip:hover,.grip:focus-visible,.moving .grip{color:var(--accent);background:#fff2de}
+.sort-list .moving{position:relative;z-index:2;background:#fff7e9;box-shadow:0 3px 12px #60380020;border-radius:9px;cursor:grabbing;pointer-events:none}
+.rule-help{margin:-8px 0 22px}
+.rules{columns:2;column-gap:20px}
+.rules .panel{break-inside:avoid}
+.rules .heading{background:#fff5e4;padding:14px 22px}
+.rules .panel:nth-child(even) .heading{background:#e6f7ef}
+.rules .panel:nth-child(even) h2 svg{color:#159566}
+.rules h2{font-size:17px;overflow-wrap:anywhere}
+.rules .row{padding:10px 22px;min-height:53px}
+.rules .row button{color:#706c66;font-size:13px}
+.rules b{border-radius:9px;text-align:center;min-width:55px;padding:6px;background:#eaf8f1}
+.rules b.neg{background:#fff0ee}
+.rules .outline{padding:0;width:34px;flex:none}
+@media(max-width:920px){.bar{gap:15px}nav{gap:10px}}
+@media(max-width:800px){.rules{columns:1}.rule-help{margin:0 0 16px;font-size:13px}.rules .row,.rules .heading{padding:10px 14px}}
+@media(max-width:460px){nav button{font-size:13px;gap:4px;padding:0}nav svg{width:15px}}
+@media(max-width:365px){nav svg{display:none}}
+@media print{.rules{columns:2}.rules .row{min-height:28px;padding:2px 12px}.rules .heading{padding:6px 12px}.rules b{padding:2px}}
+.rule-sort .row{font-size:14px}
+.rule-sort .row div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:20px}
+.rules .actions{gap:6px}
+@media(max-width:530px){.toolbar:has([data-do="sortRules"]) .actions{flex-wrap:wrap}.toolbar:has([data-do="sortRules"]) [data-do="print"]{font-size:0;gap:0;padding:0 6px}}
+@media(max-width:348px){.toolbar:has([data-do="sortRules"]) .actions svg{display:none}}
+aside a{display:block;padding:9px;text-align:center;font-size:14px;text-decoration:none;color:inherit;white-space:nowrap}aside button{width:100%}footer{padding:0 6px;text-align:center}.account aside{min-width:132px}</style></head><body><div id="app"></div><dialog></dialog><div id="toast" role="status"></div><script>const $=s=>document.querySelector(s),app=$('#app'),dlg=$('dialog')
+const paths={
+grid:'M3 4h18v16H3zM3 10h18M10 10v10M16 10v10M3 15h18',
+list:'M8 6h13M8 12h13M8 18h13M3 6h.3M3 12h.3M3 18h.3',
+users:'M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M18 14q4 1 4 7',
+down:'M6 9l6 6 6-6',prev:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',plus:'M5 12h14M12 5v14',close:'M6 6l12 12M6 18L18 6',
+calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18',
+print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',
+settings:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+晨读:'M2 17h20M5 21h14M7 14a5 5 0 0 1 10 0M12 2v3M4 6l2 2m14-2-2 2M2 13h2m16 0h2',
+育苗:'M12 21V11Q12 4 21 4q0 9-9 9M12 17Q3 17 3 9q9 0 9 8M7 21h10',
+体育:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 5l14 14M5 19L19 5M2 11q10 0 11 11M11 2q1 10 11 11',
+读书:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+练字:'M3 21l1-5L17 3q1-1 4 3L8 20zM14 6l4 4M4 16l4 4',
+睡眠:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12M17 3v6m-3-3h6',
+star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',
+info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.2'}
+const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${Object.hasOwn(paths,k)?paths[k]:paths.star}"/></svg>`
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
+const btn=(cmd,t,i='',cls='',title='')=>`<button type="button" data-do="${cmd}" class="${cls}" ${title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':''}>${i?icon(i):''}${t}</button>`
+const iso=d=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10),today=()=>iso(new Date()),shift=(s,n)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10),mon=s=>shift(s,-((new Date(s).getUTCDay()+6)%7))
+let week=mon(today()),page=location.hash==='#rules'?3:0,S,days,edit,admin,rows,timer
+const roles={admin:'管理员',edit:'可编辑',view:'仅查看'},pages=['积分周表','积分明细','成员管理','积分规则']
+const toast=t=>{clearTimeout(timer);$('#toast').textContent=t;timer=setTimeout(()=>$('#toast').textContent='',2400)}
+// Each browser profile keeps a separate ledger. Roles control the app UI only.
+const storageKey='allybaby.points.v1'
+let session=null
+function initialLedger(){
+ const groups=[
+  ['周末作业',[['周五完成',30],['周六完成',5]]],
+  ['单词卷（语文、英语）',[['全部答对',10],['错 1～3 个',5]]],
+  ['试卷考试',[['100 分',40],['98 分至不足 100 分',30],['93 分至不足 98 分',20],['88 分至不足 93 分',10],['80 分至不足 88 分',5],['完成错题订正（额外）',2]]],
+  ['数独',[['100 分',30],['90 分至不足 100 分',20],['80 分至不足 90 分',10],['60 分至不足 80 分',5]]],
+  ['娱乐扣分',[['玩游戏 30 分钟',-60],['看电视 30 分钟',-50]]]
+ ,
+ ['晨读',[['主动晨读 15 分钟',5]]],['课外阅读',[['阅读 30 分钟',10]]],['练字',[['认真完成一页',5]]],
+ ['体育锻炼',[['运动 30 分钟',10]]],['生活自理',[['主动整理书包、房间',5]]],['家务劳动',[['主动完成一项家务',5]]],
+ ['作息习惯',[['按约定时间睡觉',5]]],['连续坚持',[['连续 7 天完成约定任务（额外）',20]]]]
+ const rules=[]
+ for(const [topic,items] of groups)for(const [condition,points] of items)rules.push({id:rules.length+1,topic,condition,points})
+ const members=[{id:1,name:'小星',base:0},{id:2,name:'小月',base:0}]
+ const cats=['晨读','作业','体育','读书','练字','睡眠','体育','读书'].map((name,i)=>({name,member:i<6?1:2,id:i+1,active:1}))
+ return {members,cats,rules,users:[],scores:[],revision:0}
+}
+function ensure(ok,msg='请检查输入内容'){if(!ok)throw Error(msg)}
+function clean(value,n=24){
+ ensure(typeof value==='string'&&value.trim().length&&value.trim().length<=n,'名称不能为空或过长')
+ return value.trim()
+}
+function integer(n){ensure(Number.isSafeInteger(n)&&Math.abs(n)<=999999,'请填写有效整数');return n}
+function validateBackup(data){
+ const {members,cats,scores,rules}=data
+ for(const table of [members,cats,rules,scores]){
+  ensure(Array.isArray(table)&&new Set(table.map(x=>x.id)).size===table.length&&table.every(x=>Number.isSafeInteger(x.id)&&x.id>0&&x.id<1e10),'备份格式无效')
+ }
+ ensure(members.length>0)
+ for(const m of members){clean(m.name,10);integer(m.base)}
+ for(const c of cats){clean(c.name,8);ensure(find(members,c.member)&&typeof c.member==='number'&&[0,1].includes(c.active))}
+ for(const r of rules){clean(r.topic);clean(r.condition,72);ensure(integer(r.points))}
+ for(const s of scores){
+  ensure(integer(s.points)&&find(cats,s.cat)&&typeof s.cat==='number'&&typeof s.note==='string'&&typeof s.author==='string'&&typeof s.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(s.day))
+ }
+ return {members,cats,rules,scores}
+}
+async function verifier(password,salt){
+ const enc=new TextEncoder()
+ const key=await crypto.subtle.importKey('raw',enc.encode(clean(password,128)),'PBKDF2',false,['deriveBits'])
+ const hash=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:enc.encode(salt)},key,256)
+ return btoa(String.fromCharCode(...new Uint8Array(hash)))
+}
+async function api(action='state',b={}){
+ const raw=localStorage.getItem(storageKey)
+ const d=raw?JSON.parse(raw):initialLedger()
+ const demo=!d.users.length
+ let u=demo?{id:0,name:'家长',role:'admin'}:d.users.find(x=>x.id===session?.id&&x.hash===session?.hash)
+ const next=table=>table.reduce((n,x)=>Math.max(n,x.id+1),1)
+ function put(table,row){
+  if(b.id){const target=find(table,b.id);ensure(target);Object.assign(target,row);return target}
+  const item={...row,id:next(table)}
+  table.push(item);return item
+ }
+ function ordered(values){
+  ensure(values.length===b.order.length&&new Set(b.order).size===values.length&&b.order.every(k=>values.includes(k)),'列表已变化，请刷新')
+  return b.order
+ }
+ if(action==='login'){
+  u=d.users.find(x=>x.name===b.name.trim())
+  ensure(u&&u.hash===await verifier(b.password,u.salt),'用户名或密码错误')
+  session={id:u.id,hash:u.hash}
+ }else if(action==='logout'){
+  session=null;u=null
+ }else if(action!=='state'){
+  ensure(u&&u.id===S.me.id&&d.revision===S.revision,'账本已变化，请刷新页面')
+  ensure(u.role!=='view','当前账号只能查看')
+  switch(action){
+   case 'score':
+    ensure(find(d.cats,b.cat)?.active&&integer(b.points)&&/^\d{4}-\d\d-\d\d$/.test(b.day),'请选择分类、日期和非零分值')
+    put(d.scores,{cat:b.cat,day:b.day,points:b.points,note:b.note||'',author:u.name});break
+   case 'delete':d.scores=d.scores.filter(x=>x.id!==b.id);break
+   case 'cat':{
+    const member=b.member,name=clean(b.name,8)
+    ensure(find(d.members,member)&&!d.cats.some(c=>c.id!==b.id&&c.member===member&&c.name===name),'分类名称重复')
+    put(d.cats,{member,name,active:!b.id||b.active?1:0});break
+   }
+   case 'reorder':{
+    const ids=ordered(d.cats.filter(c=>c.member===b.member).map(c=>c.id))
+    d.cats=[...d.cats.filter(c=>c.member!==b.member),...ids.map(id=>find(d.cats,id))];break
+   }
+   default:{
+    ensure(u.role==='admin','需要管理员权限')
+    switch(action){
+     case 'setup':case 'user':{
+      ensure(demo===(action==='setup'))
+      const name=clean(b.name,16),role=demo?'admin':b.role
+      ensure(!d.users.some(x=>x.name===name&&x.id!==b.id),'用户名已存在')
+      ensure(Object.hasOwn(roles,role)&&(b.id!==u.id||role==='admin'))
+      const row={name,role}
+      if(!b.id||b.password){
+       ensure(b.password.trim().length>=6,'密码至少 6 位')
+       row.salt=crypto.randomUUID();row.hash=await verifier(b.password,row.salt)
+      }
+      const user=put(d.users,row)
+      if(demo){
+       u=user
+       if(!b.keep){d.scores=[];d.members.forEach(m=>m.base=0)}
+      }
+      break
+     }
+     case 'member':{
+      const name=clean(b.name,10)
+      ensure(!d.members.some(m=>m.id!==b.id&&m.name===name),'成员已存在')
+      put(d.members,{name,base:integer(b.base)});break
+     }
+     case 'rule':{
+      const topic=clean(b.topic),condition=clean(b.condition,72)
+      ensure(!d.rules.some(r=>r.id!==b.id&&r.topic===topic&&r.condition===condition),'规则已存在')
+      ensure(integer(b.points),'积分不能为零')
+      const moved=b.id&&find(d.rules,b.id).topic!==topic
+      const item=put(d.rules,{topic,condition,points:b.points})
+      if(moved)d.rules=[...d.rules.filter(r=>r!==item),item]
+      break
+     }
+     case 'removeRule':d.rules=d.rules.filter(r=>r.id!==b.id);break
+     case 'renameTopic':{
+      const name=clean(b.name)
+      ensure(name===b.topic||!d.rules.some(r=>r.topic===name),'已有同名分组，请换一个名称')
+      d.rules.filter(r=>r.topic===b.topic).forEach(r=>r.topic=name);break
+     }
+     case 'sortRules':{
+      if(b.topic){
+       const ids=ordered(d.rules.filter(r=>r.topic===b.topic).map(r=>r.id))
+       let i=0
+       d.rules=d.rules.map(r=>r.topic===b.topic?find(d.rules,ids[i++]):r)
+      }else d.rules=ordered([...new Set(d.rules.map(r=>r.topic))]).flatMap(name=>d.rules.filter(r=>r.topic===name))
+      break
+     }
+     case 'restore':Object.assign(d,validateBackup(b.backup));break
+     default:throw Error('未知操作')
+    }
+   }
+  }
+  ensure(raw===localStorage.getItem(storageKey),'账本已变化，请刷新页面')
+  d.revision++
+  localStorage.setItem(storageKey,JSON.stringify(d))
+  if(u.id)session={id:u.id,hash:u.hash}
+ }
+ if(!u){S={locked:true};return}
+ const profile=({id,name,role})=>({id,name,role})
+ d.scores.sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id)
+ S={...d,demo:!d.users.length,users:u.role==='admin'?d.users.map(profile):[],me:profile(u)}
+}
+function backup(){
+ const {members,cats,scores,rules}=S
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({members,cats,scores,rules})],{type:'application/json'}))
+ a.download='家庭积分-'+today()+'.json'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function restore(){
+ modal('导入账本','<p>导入将替换本浏览器的成员、分类、规则和积分，账号保持不变。建议先导出备份。文件只在本机读取。</p><label>选择 JSON 备份<input type="file" name="file" accept=".json" required></label><label class="check"><input type="checkbox" required>确认替换当前账本数据</label>',async v=>{
+  ensure(v.file.size<5000000,'文件过大')
+  await api('restore',{backup:JSON.parse(await v.file.text())});page=0
+ },'确认导入')
+}
+const sum=a=>a.reduce((n,x)=>n+x.points,0),signed=n=>n>0?'+'+n:String(n),color=n=>n>0?'pos':n<0?'neg':''
+const mark=n=>`<b class="${color(n)}">${signed(n)}</b>`
+const find=(a,id)=>a.find(x=>x.id===+id),cats=m=>S.cats.filter(c=>c.member===m),inWeek=x=>x.day>=week&&x.day<=days[6]
+const field=(label,key,v='',type='text',attrs='required maxlength="16"')=>`<label>${label}<input name="${key}" type="${type}" value="${esc(v)}" ${attrs}></label>`
+const select=(label,key,options,v)=>`<label>${label}<select name="${key}" required>${options.map(([id,n])=>`<option value="${id}" ${id==v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`
+const pass=(optional=false)=>field('密码'+(optional?'（留空则不修改）':''),'password','','password',(optional?'':'required ')+'minlength="6" maxlength="128" placeholder="至少 6 位"')
+function render(){
+ if(S.locked){app.innerHTML=`<form class="login panel"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHBhdGggZmlsbD0iI2ZmYzQzZCIgc3Ryb2tlPSIjZWQ5MjE5IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTIxIDZRMjYgLTIgMzEgNkwzNiAxNUw0NiAxN1E1NCAxOSA0OCAyNkw0MSAzM0w0MiA0M1E0MiA1MSAzNSA0OEwyNiA0M0wxNiA0OFE4IDUxIDEwIDQyTDExIDMyTDQgMjVRLTEgMTggNyAxNkwxNyAxNVoiLz48cGF0aCBkPSJNMTggMjN2M20xNS0zdjNtLTExIDRxNCA1IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNTYzMzIxIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMyAyOWgzbTIwIDBoMyIgc3Ryb2tlPSIjZmY4ODYzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=" width="54"><h1>登录星星积分簿</h1>${field('用户名','name')+pass()}<button class="primary">登录</button><small></small></form>`
+ $('form').onsubmit=async e=>{e.preventDefault();try{await api('login',Object.fromEntries(new FormData(e.target)));render()}catch(x){$('small').textContent=x.message}};return}
+ admin=S.me.role==='admin';edit=S.me.role!=='view'
+ days=Array.from({length:7},(_,i)=>shift(week,i))
+ rows=S.members.map(m=>{
+ const cs=cats(m.id),ss=S.scores.filter(s=>cs.some(c=>c.id===s.cat)),list=ss.filter(inWeek)
+ return {...m,cs:cs.filter(c=>c.active||list.some(x=>x.cat===c.id)),list,total:sum(list),prior:m.base+sum(ss.filter(x=>x.day<week))}
+ })
+ const end=days[6],range=week.slice(0,4)+'年'+Number(week.slice(5,7))+'月'+Number(week.slice(8))+'日 – '+(end.slice(0,4)!==week.slice(0,4)?end.slice(0,4)+'年':'')+Number(end.slice(5,7))+'月'+Number(end.slice(8))+'日'
+ app.innerHTML=`<header><div class="wrap bar"><strong><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHBhdGggZmlsbD0iI2ZmYzQzZCIgc3Ryb2tlPSIjZWQ5MjE5IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTIxIDZRMjYgLTIgMzEgNkwzNiAxNUw0NiAxN1E1NCAxOSA0OCAyNkw0MSAzM0w0MiA0M1E0MiA1MSAzNSA0OEwyNiA0M0wxNiA0OFE4IDUxIDEwIDQyTDExIDMyTDQgMjVRLTEgMTggNyAxNkwxNyAxNVoiLz48cGF0aCBkPSJNMTggMjN2M20xNS0zdjNtLTExIDRxNCA1IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNTYzMzIxIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMyAyOWgzbTIwIDBoMyIgc3Ryb2tlPSIjZmY4ODYzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=">星星积分簿</strong><nav>${pages.map((p,i)=>btn('page:'+i,p,['grid','list','users','读书'][i],i===page?'chosen':'')).join('')}</nav>
+ <div class="account">${btn('menu','<span class="avatar">'+esc(S.me.name[0])+'</span>'+esc(S.me.name)+'<small>'+roles[S.me.role]+'</small>'+icon('down'))}<aside hidden>${admin?btn('backup','导出备份')+btn('restore','导入账本'):''}<a href="/">返回学习小站</a>${S.demo?btn('setup','启用家庭账本'):btn('logout','退出登录')}</aside></div></div></header>
+ <main class="wrap"><div class="toolbar"><h1>${pages[page]}</h1>${page<2?`<div class="dates">${btn('prev','','prev','','上一周')}<label>${icon('calendar')}${range}<input type="date" aria-label="跳转日期" value="${week}"></label>${btn('next','','next','','下一周')}</div>${btn('today','本周','','outline')}<div class="actions">${btn('print','打印','print','outline')}${edit?btn('score','记一笔','plus','primary'):''}</div>`:page===3?`<div class="actions">${btn('print','打印','print','outline')}${admin&&S.rules.length?btn('sortRules','调整顺序','settings','outline'):''}${admin?btn('addRule','新增规则','plus','primary'):''}</div>`:admin?btn('member','添加成员','plus','primary right'):''}</div>
+ ${page===0?board():page===1?scoreHistory():page===3?rulesPage():manage()}
+ ${S.demo?`<footer>数据仅在当前浏览器保存。${btn('setup','启用家庭账本')}</footer>`:'<footer>账本仅保存在当前浏览器，不跨设备同步。请定期导出备份。</footer>'}</main>`
+ const date=$('.dates input')
+ if(date){date.onclick=()=>date.showPicker?.();date.onchange=()=>{if(date.value){week=mon(date.value);render()}}}
+}
+function board(){
+ return `<div class="cards">${rows.map((m,i)=>`<article class="theme${i%2}"><img src="${i%2?'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2I5ZWJkOSIgZD0iTTAgMTUwUTM2IDExNCAxMDQgMTI3UTE1NyA5NiAyMTAgMTA2VjE1MCIvPgo8cGF0aCBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODgiIGQ9Ik0xNDIgNDFxMS0xMiAxNC0xMmExNiAxNiAwIDAgMSAzMSAxcTEyLTEgMTUgMTFaIi8+CjxwYXRoIGZpbGw9IiNmY2I4MzQiIGQ9Ik00MSAzMnEyIDEwIDEwIDEyLTkgMi0xMCAxMS0zLTEwLTExLTExIDktMiAxMS0xMk0xNzMgNjNsMyA3IDggMi04IDMtMyA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiMyNjRiNDEiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9IiM3MWQzYWUiPgo8cGF0aCBmaWxsPSIjNDZhZThiIiBkPSJNOTEgMzlxNS0zMCAyNC02IDI0LTE2IDIzIDEzIDI5LTQgMTQgMjAgMjQgNSAzIDIyIDIzIDUgNCAyMCAxOS0yIDE1IDE2bC00MiA5WiIvPgo8cGF0aCBkPSJNODMgMTUyTDgxIDExMFEzOCAxMDUgNDggNzVRNTEgNjQgNjYgNjFRNzcgMjMgMTE3IDMzUTE1MCAzOSAxNDkgODFRMTQ3IDEyMiAxNzQgMTI0UTE4OCAxMjQgMTkyIDExMVEyMDIgMTQ2IDE2MSAxNTIiLz4KPHBhdGggZmlsbD0iI2ZmZjVjNSIgc3Ryb2tlPSJub25lIiBkPSJNODYgMTEzUTEyNSAxMDcgMTMyIDE1Mkg3OFoiLz4KPHBhdGggZmlsbD0ibm9uZSIgZD0iTTgyIDExMHEyMSA0IDM0LTVNNzMgOTBxMTAgOSAyMC0xIi8+CjxnIGZpbGw9IiMyMDNkMzYiIHN0cm9rZT0ibm9uZSI+PGVsbGlwc2UgY3g9Ijc5IiBjeT0iNjkiIHJ4PSI0IiByeT0iNS41Ii8+PGVsbGlwc2UgY3g9IjExNyIgY3k9IjY4IiByeD0iNCIgcnk9IjUuNSIvPjxjaXJjbGUgY3g9IjU3IiBjeT0iODAiIHI9IjIiLz48Y2lyY2xlIGN4PSI2NiIgY3k9IjgwIiByPSIyIi8+PGVsbGlwc2UgY3g9IjEyMiIgY3k9IjgwIiByeD0iOSIgcnk9IjUiIGZpbGw9IiNmZjk3ODAiLz48Y2lyY2xlIGN4PSIxMzEiIGN5PSI1MyIgcj0iNCIgZmlsbD0iIzQzYjI4YyIvPjxjaXJjbGUgY3g9IjEyMSIgY3k9IjQ4IiByPSIyLjgiIGZpbGw9IiM0M2IyOGMiLz48L2c+CjxwYXRoIGZpbGw9IiNmZmNiNDAiIGQ9Ik04MCAxNDZMMzUgOTMgMzMgNzMgNTIgODAgOTggMTM0WiIvPjxwYXRoIGZpbGw9IiNmZmYxY2UiIGQ9Ik0zNSA5M0wzMyA3MyA1MiA4MFoiLz48cGF0aCBkPSJNMzQgODJsNy01LTgtNFoiIGZpbGw9IiMyOTRiNDEiLz4KPHBhdGggZD0iTTcyIDEyMXEtMTctMi0xMyAxMiA1IDEwIDIxIDFNMTIxIDEyOHEtMjUtMjAtMzEtNS01IDEzIDIwIDE3Ii8+CjxwYXRoIGZpbGw9IiNmZmZkZmEiIGQ9Ik0yOSAxNTFsMTEtMTNoNzVsMTkgMTNaIi8+PC9nPjwvc3ZnPgo=':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2ZmZGY5ZCIgZD0iTTAgMTUwUTYyIDEwNCAxMjQgMTIyUTE2NiA5NSAyMTAgOTVWMTUwIi8+CjxwYXRoIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIgZD0iTTE0MiA0MGExMiAxMiAwIDAgMSAxMi0xMWExNyAxNyAwIDAgMSAzMy0xcTE0LTEgMTYgMTJaIi8+CjxwYXRoIGZpbGw9IiNmZmI3MmIiIGQ9Ik0zNyAzOHEyIDExIDEwIDEyLTkgMi0xMCAxMi0zLTExLTExLTEyIDktMiAxMS0xMk0xNTQgNjRsNCA3IDggMi04IDMtNCA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiM2NzNkMjciIHN0cm9rZS13aWR0aD0iMy4zIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjZmZiNTQwIj4KPHBhdGggZD0iTTE0MyAxMzNRMTc3IDEzMCAxNzQgMTA3QzE3MSA5MiAxOTAgOTEgMTkwIDEwOFExOTIgMTQ1IDE0MyAxNDlaIi8+CjxwYXRoIGZpbGw9IiM3NTQzMmUiIHN0cm9rZT0ibm9uZSIgZD0iTTE3NiAxMTVsMTMgNC0yIDYtMTItNG0tNyA4IDggOC01IDUtOC0xMCIvPgo8cGF0aCBkPSJNNjQgMTQ2UTY1IDkwIDEwMiA4OFExNTAgODUgMTU1IDE0OVoiLz4KPGNpcmNsZSBjeD0iNjQiIGN5PSI0OCIgcj0iMTciLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI0NiIgcj0iMTciLz4KPGcgZmlsbD0iI2ZmZGZhZSIgc3Ryb2tlPSJub25lIj48Y2lyY2xlIGN4PSI2NCIgY3k9IjQ4IiByPSIxMCIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjQ2IiByPSIxMCIvPjwvZz4KPHBhdGggZD0iTTQ4IDc2UTUxIDMxIDEwMCAzMFExNDYgMjcgMTU0IDcyQzE2MiAxMDEgMTMzIDExMyAxMDIgMTEzUzQwIDEwNiA0OCA3NloiLz4KPGcgc3Ryb2tlPSJub25lIj48cGF0aCBmaWxsPSIjZmZmNmQ5IiBkPSJNNTQgOTRRNTEgNzUgNzggODBRMTAyIDY3IDExNyA3OVExNDMgNzIgMTQ4IDkyUTE0NCAxMDkgMTAzIDExMVE2NCAxMTEgNTQgOTQiLz4KPHBhdGggZmlsbD0iIzczNDEyNiIgZD0iTTgzIDMzbDEwLTJxLTIgMjgtMTAgMk05OSAzMWgxMHEtNCAzMy0xMCAwbTE2IDEgMTAgM3EtMTAgMjItMTAtM001MCA2NnEyNyA4LTIgOG0wIDZxMjEgMiAwIDltMTA1LTI0cS0yNSAxMSAyIDltMCA2cS0yMyA2IDAgOSIvPgo8ZyBmaWxsPSIjNDUyYzIyIj48ZWxsaXBzZSBjeD0iNzgiIGN5PSI3MiIgcng9IjQiIHJ5PSI1LjUiLz48ZWxsaXBzZSBjeD0iMTIxIiBjeT0iNzEiIHJ4PSI0IiByeT0iNS41Ii8+PHBhdGggZD0iTTk0IDc4cTUtNCAxMSAwLTQgOS0xMSAwIi8+PC9nPgo8ZyBmaWxsPSIjZmY5MzcyIj48ZWxsaXBzZSBjeD0iNjgiIGN5PSI4MiIgcng9IjgiIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEzMiIgY3k9IjgxIiByeD0iOCIgcnk9IjQiLz48L2c+PC9nPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xMDAgODFxLTQgOS0xMSA0bTExLTRxNSA5IDExIDQiLz4KPHBhdGggZmlsbD0iI2ZmZmFmMCIgZD0iTTQyIDEwMlE2OSA5NSA5NiAxMTFRMTE4IDk3IDE0OCAxMDNMMTM5IDE0Nkg1NVoiLz4KPHBhdGggZmlsbD0iIzc1YjNmNSIgZD0iTTM4IDEwN1E2OSAxMDMgOTYgMTE2UTExOCAxMDUgMTUxIDEwOEwxNDIgMTQ3UTExOSAxNDUgOTYgMTUxUTcyIDE0NSA1MCAxNDdaIi8+CjxwYXRoIGQ9Ik05NiAxMTZ2MzQiLz48ZWxsaXBzZSBjeD0iNDkiIGN5PSIxMjciIHJ4PSIxMSIgcnk9IjEwIi8+PGVsbGlwc2UgY3g9IjE0MiIgY3k9IjEyNyIgcng9IjExIiByeT0iMTAiLz4KPC9nPjxwYXRoIGZpbGw9IiNmZmY1YmEiIGQ9Ik03MiAxMTlsMyA1IDYgMS01IDQgMSA2LTYtMy01IDIgMS02LTQtNCA2LTFaIi8+PC9zdmc+Cg=='}" alt=""><h2><i></i>${esc(m.name)}</h2><div class="stats">${[['本周积分',signed(m.total)],['上周结余',m.prior],['累计积分',m.prior+m.total]].map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')}</div></article>`).join('')}</div>
+ <section class="panel"><div class="heading"><h2>${icon('grid')}每日积分</h2>${edit?btn('cats','分类设置','settings','outline'):''}</div>
+ <div class="scroll"><table><thead><tr><th rowspan="2">日期</th>${rows.map((m,i)=>`<th class="group theme${i%2}" colspan="${m.cs.length+1}"><i></i>${esc(m.name)}</th>`).join('')}</tr>
+ <tr>${rows.map(m=>m.cs.map(c=>`<th><span style="color:${({晨读:'#ee9a1f',育苗:'#41aa77',体育:'#ef8745',读书:'#548ceb',练字:'#9b77dc',睡眠:'#697add'})[c.name]||'#ed991c'}">${icon(c.name)}</span>${esc(c.name)}</th>`).join('')+'<th class="sub">小计</th>').join('')}</tr></thead>
+ <tbody>${days.map((d,j)=>`<tr class="${d===today()?'today':''}"><td>周${'一二三四五六日'[j]} <span>${d.slice(5).replace('-','/')}</span></td>${rows.map(m=>{
+ const day=m.list.filter(x=>x.day===d)
+ return m.cs.map(c=>{
+ const entries=day.filter(x=>x.cat===c.id)
+ return '<td>'+btn('cell:'+c.id+':'+d,entries.length?mark(sum(entries)):'<em>–</em>','','cell',m.name+' '+d+' '+c.name)+'</td>'
+ }).join('')+'<td class="sub">'+(day.length?mark(sum(day)):'<em>–</em>')+'</td>'
+ }).join('')}</tr>`).join('')}</tbody>
+ <tfoot><tr><td>本周合计</td>${rows.map(m=>m.cs.map(c=>'<td>'+mark(sum(m.list.filter(x=>x.cat===c.id)))+'</td>').join('')+'<td class="sub">'+mark(m.total)+'</td>').join('')}</tr></tfoot></table></div>
+ <div class="hint">${icon('info')}点击单元格${edit?'可记分或':''}查看明细<span></span><i class="green"></i>加分<i class="red"></i>扣分</div></section>`
+}
+function scoreHistory(){
+ return '<section class="panel">'+records(S.scores.filter(inWeek))+'</section>'
+}
+function records(list){
+ return list.map(x=>{
+ const c=find(S.cats,x.cat)
+ return `<div class="row"><div>${esc(find(S.members,c.member).name)} · ${esc(c.name)}<small>${x.day} · ${esc(x.author)} ${esc(x.note)}</small></div>${mark(x.points)}${edit?btn('delete:'+x.id,'删除','','danger'):''}</div>`
+ }).join('')||'<p>暂无积分记录</p>'
+}
+function manage(){
+ return `<section class="panel"><div class="heading"><h2>积分成员</h2></div>${rows.map(m=>`<div class="row"><div>${esc(m.name)}<small>初始积分 ${m.base} · ${m.cs.map(c=>esc(c.name)).join('、')}</small></div>${edit?btn('cats:'+m.id,'分类设置','','outline'):''}${admin?btn('member:'+m.id,'编辑'):''}</div>`).join('')}</section>${admin?`<section class="panel"><div class="heading"><h2>登录账号与权限</h2>${S.demo?btn('setup','启用家庭账本','','outline'):btn('user','添加账号','plus','outline')}</div>${S.demo?'<p>启用后，可为家人设置管理员、可编辑或仅查看账号。</p>':S.users.map(u=>`<div class="row"><div>${esc(u.name)} · ${roles[u.role]}</div>${btn('user:'+u.id,'编辑')}</div>`).join('')}</section>`:''}`
+}
+function modal(title,html,save,label='保存'){
+ dlg.innerHTML=`<form><div class="heading"><h2>${title}</h2>${btn('close','','close','','关闭')}</div>${html}<small class="error"></small>${save?'<button class="primary">'+label+'</button>':''}</form>`
+ dlg.showModal()
+ dlg.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ if(!save)return
+ const button=e.submitter
+ if(button)button.disabled=true
+ try{
+ const data=Object.fromEntries(new FormData(e.target))
+ const next=await save(data)
+ dlg.close();render();toast('已保存');if(next)next()
+ }catch(x){$('.error').textContent=x.message}finally{if(button)button.disabled=false}
+ }
+}
+const memberSelect=m=>select('积分成员','member',rows.map(x=>[x.id,x.name]),m)
+const grip=name=>`<button type="button" class="grip" aria-label="拖动排序 ${esc(name)}" title="拖动或使用上下方向键排序"><svg viewBox="0 0 20 24" aria-hidden="true"><path stroke-width="3.6" d="M7 5h.01M13 5h.01M7 12h.01M13 12h.01M7 19h.01M13 19h.01"/></svg></button>`
+function categories(m=rows[0].id){
+ const items=cats(m)
+ const html=items.map(c=>`<div class="row" data-cat="${c.id}">
+ ${grip(c.name)}
+ <div>${esc(c.name)}${c.active?'':'（已停用）'}</div>${btn('cat:'+m+':'+c.id,'编辑')}</div>`).join('')
+ modal('分类设置',memberSelect(m)+(items.length>1?'<small class="sort-tip" role="status">拖动左侧手柄排序，松开后自动保存</small>':'')+'<div class="sort-list">'+html+'</div>'+btn('cat:'+m,'添加分类','plus','outline wide'))
+ $('dialog select').onchange=e=>categories(+e.target.value)
+ if(items.length<2)return
+ sortable(row=>+row.dataset.cat,order=>api('reorder',{member:m,order}),()=>categories(m))
+}
+function sortable(getId,persist,reset){
+ const list=$('.sort-list'),tip=$('.sort-tip')
+ let saved=Array.from(list.children,getId)
+ let drag=null,frame
+ async function save(row){
+  const order=Array.from(list.children,getId)
+  if(order.every((id,i)=>saved[i]===id))return
+  tip.textContent='正在保存…'
+  list.closest('form').inert=true
+  try{
+   await persist(order)
+   saved=order
+   render()
+   tip.textContent='排序已保存'
+  }catch(e){
+   if(list.isConnected){
+    reset()
+    $('.error').textContent=e.message
+   }
+  }finally{
+   if(list.isConnected){list.closest('form').inert=false;row.querySelector('.grip').focus({preventScroll:true})}
+  }
+ }
+ function move(y){
+  const {row,offset}=drag
+  const rect=list.getBoundingClientRect()
+  const top=Math.max(rect.top-list.scrollTop,Math.min(y-offset,rect.top-list.scrollTop+(list.children.length-1)*row.offsetHeight))
+  const index=Math.round((top-rect.top+list.scrollTop)/row.offsetHeight)
+  const other=list.children[index]
+  if(other&&other!==row){
+   if(other.offsetTop>row.offsetTop)other.after(row)
+   else other.before(row)
+  }
+  row.style.transform='translateY('+(top-rect.top+list.scrollTop-row.offsetTop)+'px)'
+ }
+ function scroll(){
+  if(!drag||!list.isConnected||!dlg.open)return
+  const rect=list.getBoundingClientRect()
+  const speed=drag.y<rect.top+28?-7:drag.y>rect.bottom-28?7:0
+  if(speed){
+   const before=list.scrollTop
+   list.scrollTop+=speed
+   if(before!==list.scrollTop)move(drag.y)
+  }
+  frame=requestAnimationFrame(scroll)
+ }
+ list.onpointerdown=e=>{
+  const handle=e.target.closest('.grip')
+  if(!handle||drag||e.button!==0)return
+  e.preventDefault()
+  const row=handle.parentNode
+  drag={row,id:e.pointerId,offset:e.clientY-row.getBoundingClientRect().top,y:e.clientY,original:[...list.children]}
+  list.setPointerCapture(e.pointerId)
+  row.classList.add('moving')
+  scroll()
+ }
+ list.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  drag.y=e.clientY
+  move(e.clientY)
+ }
+ function finish(e){
+  if(drag?.id!==e.pointerId)return
+  const {row,original}=drag
+  drag=null
+  cancelAnimationFrame(frame)
+  row.classList.remove('moving')
+  row.style.transform=''
+  if(e.type==='pointerup')save(row)
+  else list.replaceChildren(...original)
+ }
+ list.onpointerup=list.onpointercancel=list.onlostpointercapture=finish
+ list.onkeydown=e=>{
+  if(drag||!e.target.matches('.grip')||!['ArrowUp','ArrowDown'].includes(e.key))return
+  e.preventDefault()
+  const row=e.target.parentNode
+  if(e.key==='ArrowUp')row.previousElementSibling?.before(row)
+  else row.nextElementSibling?.after(row)
+  row.scrollIntoView({block:'nearest'})
+  save(row)
+ }
+}
+function ruleGroups(){
+ const groups=new Map()
+ for(const rule of S.rules){
+  if(!groups.has(rule.topic))groups.set(rule.topic,[])
+  groups.get(rule.topic).push(rule)
+ }
+ return [...groups]
+}
+const topicId=items=>Math.min(...items.map(r=>r.id))
+function sortRules(groupId=0){
+ const groups=ruleGroups()
+ const selected=groups.find(([,items])=>topicId(items)===groupId)
+ const options=[[0,'全部分组的顺序'],...groups.map(([name,items])=>[topicId(items),'组内规则 · '+name])]
+ const entries=selected?selected[1].map(r=>[r.id,r.condition,mark(r.points)]):groups.map(([name,items])=>[topicId(items),name,items.length+' 条'])
+ const html=entries.map(([id,label,value])=>`<div class="row" data-id="${id}">${grip(label)}<div title="${esc(label)}">${esc(label)}</div>${value}</div>`).join('')
+ modal('调整规则顺序',select('排序范围','scope',options,groupId)+
+ '<small class="sort-tip" role="status">'+(entries.length>1?'拖动左侧手柄排序，松开后自动保存':'只有一项，无需排序')+'</small><div class="sort-list rule-sort">'+html+'</div>'+btn('close','完成','','outline wide'))
+ $('dialog select').onchange=e=>sortRules(+e.target.value)
+ if(entries.length<2)return
+ const topics=new Map(groups.map(([name,items])=>[topicId(items),name]))
+ sortable(row=>+row.dataset.id,order=>api('sortRules',selected?
+  {topic:selected[0],order}:{order:order.map(id=>topics.get(id))}),()=>sortRules(groupId))
+}
+function rulesPage(){
+ const icons=new Map([['周末作业','练字'],['单词卷（语文、英语）','读书'],['试卷考试','list'],['数独','grid'],['娱乐扣分','睡眠']])
+ return `<p class="rule-help">全家共用 · 同一项只取符合条件的最高档，标注「额外」的奖励可以另记一笔。</p>
+ <div class="rules">${ruleGroups().map(([topic,items],i)=>`
+ <section class="panel">
+ <div class="heading"><h2>${icon(icons.get(topic)||'star')}${esc(topic)}</h2><div class="actions">${admin?btn('renameTopic:'+topicId(items),'','练字','outline','修改分组名称'):''}${admin&&items.length>1?btn('sortRules:'+topicId(items),'','list','outline','调整组内顺序'):''}${admin?btn('addRule:'+topicId(items),'','plus','outline','在本组添加规则'):''}</div></div>
+ ${items.map(r=>`<div class="row"><div>${esc(r.condition)}</div>${mark(r.points)}${admin?btn('rule:'+r.id,'编辑','','','编辑 '+r.condition):''}</div>`).join('')}
+ </section>`).join('')||'<p>暂未设置积分规则</p>'}</div>`
+}
+function ruleForm(rule,topic=''){
+ const group=field('规则分组（选择已有分组或输入新名称）','topic',rule?.topic||topic,'text','required maxlength="24" list="topics" placeholder="例如 阅读"')+
+ '<datalist id="topics">'+ruleGroups().map(([name])=>`<option value="${esc(name)}"></option>`).join('')+'</datalist>'
+ modal(rule?'编辑规则':'新增规则',group+
+ field('计分条件','condition',rule?.condition||'','text','required maxlength="72" placeholder="例如 独立阅读 20 分钟"')+
+ field('积分（扣分请输入负数）','points',rule?.points??'','number','required min="-999999" max="999999"')+
+ (rule?btn('removeRule:'+rule.id,'删除规则','','danger'):''),
+ async v=>{await api('rule',{...v,id:rule?.id,points:+v.points})},'保存规则')
+}
+function presets(){
+ if(!S.rules.length)return ''
+ return '<label>套用积分规则（选填）<select name="preset"><option value="">手动记分</option>'+
+ ruleGroups().map(([name,items])=>`<optgroup label="${esc(name)}">${items.map(r=>`<option value="${r.id}">${esc(r.condition)}　${signed(r.points)}</option>`).join('')}</optgroup>`).join('')+'</select></label>'
+}
+function score(cat,d,m=cat?find(S.cats,cat).member:rows[0].id){
+ const cs=cats(m).filter(c=>c.active)
+ d=d||(days.includes(today())?today():week)
+ const list=cat?S.scores.filter(x=>x.cat===cat&&x.day===d):[]
+ if(cat&&(!edit||!find(S.cats,cat).active))return modal(esc(find(rows,m).name)+' · '+esc(find(S.cats,cat).name)+' '+d.slice(5),records(list))
+ modal('记一笔',memberSelect(m)+(cs.length?
+ select('积分分类','cat',cs.map(c=>[c.id,c.name]),cat)+field('日期','day',d,'date','required min="1000-01-01" max="9998-12-31"')+
+ presets()+field('积分（扣分请输入负数）','points','','number','required min="-999999" max="999999" placeholder="例如 5 或 -5"')+
+ '<div class="quick">'+[-10,-5,-1,1,5,10].map(n=>btn('set:'+n,signed(n),'',color(n))).join('')+'</div>'+
+ field('备注（选填）','note','','text','maxlength="120"')+'<div id="details">'+(list.length?records(list):'')+'</div>':btn('cats:'+m,'请先添加分类','plus','outline wide')),cs.length?async v=>{
+ await api('score',{...v,cat:+v.cat,points:+v.points});week=mon(v.day)
+ }:null,'保存积分')
+ $('[name=member]').onchange=e=>score(null,$('[name=day]')?.value,+e.target.value)
+ if(cs.length){
+ const preset=$('[name=preset]'),points=$('[name=points]'),note=$('[name=note]')
+ if(preset){
+  let generated=''
+  preset.onchange=()=>{
+   const r=find(S.rules,preset.value)
+   points.value=r?r.points:''
+   if(!note.value||note.value===generated){
+    generated=r?r.topic+' · '+r.condition:''
+    note.value=generated
+   }
+  }
+  points.oninput=()=>{
+   if(preset.value&&note.value===generated)note.value=''
+   preset.value=''
+  }
+ }
+ const update=()=>{$('#details').innerHTML=records(S.scores.filter(x=>x.cat===+$('[name=cat]').value&&x.day===$('[name=day]').value))}
+ $('[name=cat]').onchange=update;$('[name=day]').onchange=update
+ $('[name=points]').focus()
+ }
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-do]'),aside=$('aside')
+ if(aside&&!e.target.closest('.account'))aside.hidden=true
+ if(!b)return
+ const [a,k,j]=b.dataset.do.split(':'),id=+k||undefined
+ try{
+ switch(a){
+ case 'backup':aside.hidden=true;return backup()
+ case 'restore':aside.hidden=true;return restore()
+ case 'menu':aside.hidden=!aside.hidden;return
+ case 'setup':aside.hidden=true;return modal('启用家庭账本','<p>创建本浏览器的管理员账号。权限只限制页面操作。清除网站数据会删除账本，请定期备份。</p>'+field('管理员用户名','name','家长')+pass()+'<label class="check"><input type="checkbox" name="keep" checked>保留已有积分和初始余额</label>',async v=>{await api('setup',v);page=2},'启用并登录')
+ case 'logout':await api('logout');page=0;break
+ case 'close':dlg.close();return
+ case 'page':page=+k;window.history.replaceState(null,'',page===3?'#rules':location.pathname);break
+ case 'prev':case 'next':week=shift(week,a==='prev'?-7:7);break
+ case 'today':week=mon(today());break
+ case 'print':window.print();return
+ case 'score':case 'cell':return score(id,j)
+ case 'set':$('[name=points]').value=k;$('[name=points]').dispatchEvent(new Event('input'));return
+ case 'renameTopic':{
+ const {topic}=find(S.rules,id)
+ const count=S.rules.filter(r=>r.topic===topic).length
+ modal('修改分组名称',field('分组名称','name',topic,'text','required maxlength="24"')+
+ '<p>将同步更新组内 '+count+' 条规则的分组名称，保留分值、顺序和历史记分备注。</p>',
+ async v=>{await api('renameTopic',{id,topic,name:v.name})},'保存名称')
+ $('dialog [name=name]').select()
+ return
+ }
+ case 'sortRules':return sortRules(id)
+ case 'addRule':return ruleForm(null,find(S.rules,id)?.topic)
+ case 'rule':return ruleForm(find(S.rules,id))
+ case 'removeRule':{
+ const r=find(S.rules,id)
+ return modal('删除规则','<p>'+esc(r.topic)+' · '+esc(r.condition)+' '+mark(r.points)+'</p><p>删除后不会更改历史积分。确定删除吗？</p>',async()=>{await api('removeRule',{id})},'确认删除')}
+ case 'delete':{
+ const x=find(S.scores,id)
+ return modal('删除积分记录',records([x]).replace(/<button.*?<\/button>/,'')+'<p>删除后将重新计算周积分与累计积分，确定删除吗？</p>',async()=>{await api('delete',{id})},'确认删除')}
+ case 'cats':return categories(id)
+ case 'cat':{
+ const c=find(S.cats,j)
+ return modal(c?'编辑分类':'添加分类',field('分类名称','name',c?.name||'','text','required maxlength="8"')+(c?'<label class="check"><input type="checkbox" name="active" '+(c.active?'checked':'')+'>启用分类</label><p>改名会同步更新历史记录。停用后保留原有积分。</p>':''),async v=>{await api('cat',{...v,id:c?.id,member:id});return ()=>categories(id)})}
+ case 'member':{
+ const m=find(rows,id)
+ return modal(m?'编辑成员':'添加成员',field('成员姓名','name',m?.name||'','text','required maxlength="10"')+field('初始积分（计入所有周的结余）','base',m?.base??0,'number'),async v=>{await api('member',{...v,id,base:+v.base});if(!id)return ()=>categories(S.members.at(-1).id)})}
+ case 'user':{
+ const u=find(S.users,id)
+ return modal(u?'编辑账号':'添加账号',field('用户名','name',u?.name||'')+pass(!!u)+select('账号权限','role',Object.entries(roles).filter(([r])=>id!==S.me.id||r==='admin'),u?.role||'view')+'<p>所有账号可查看全家积分。可编辑账号还可加扣分、删除记录和管理分类。只有管理员可管理成员、账号和积分规则。</p>',async v=>{await api('user',{...v,id})})}
+ }
+ render()
+ }catch(x){toast(x.message)}
+})
+async function load(){
+ try{await api();render()}catch(e){toast(e.message)}
+}
+window.onfocus=()=>{if(S&&!dlg.open&&!S.locked)load()}
+load()
+window.addEventListener('hashchange',()=>{
+ page=location.hash==='#rules'?3:0
+ if(S){dlg.close();render()}
+})
+</script></body></html>
