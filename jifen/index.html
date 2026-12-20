@@ -137,6 +137,13 @@ article{padding:12px 10px}article img{width:44%;bottom:auto;top:0;clip-path:inse
 .rules .actions{gap:6px}
 @media(max-width:530px){.toolbar:has([data-do="sortRules"]) .actions{flex-wrap:wrap}.toolbar:has([data-do="sortRules"]) [data-do="print"]{font-size:0;gap:0;padding:0 6px}}
 @media(max-width:348px){.toolbar:has([data-do="sortRules"]) .actions svg{display:none}}
+.math-keys{display:grid;grid-template-columns:repeat(6,1fr) 1.5fr;gap:5px;margin-top:-4px}
+.math-keys button{background:#fff3e6;color:#994f16;font:600 18px/1.2 Arial;padding:7px 0}
+.math-keys button:last-child{font:inherit;font-size:13px;background:#f5f4f1;color:#736e66}
+.math-keys button:hover{background:#ffe3bf}
+#calculation{display:block;font-size:13px;margin:8px 0;min-height:20px}
+#calculation:not(.pos,.neg){color:#68645e}
+[data-arithmetic]{font-variant-numeric:tabular-nums}
 .login .home-link{display:block;text-align:left;color:#826a54;text-decoration:none;font-size:13px}.login .error{display:block;margin-top:8px}aside a{display:block;padding:9px;text-align:center;font-size:14px;text-decoration:none;color:inherit;white-space:nowrap}aside button{width:100%}footer{padding:0 6px;text-align:center}.account aside{min-width:132px}</style></head><body><div id="app"></div><dialog></dialog><div id="toast" role="status"></div><script>const $=s=>document.querySelector(s),app=$('#app'),dlg=$('dialog')
 const paths={
 grid:'M3 4h18v16H3zM3 10h18M10 10v10M16 10v10M3 15h18',
@@ -355,8 +362,81 @@ function records(list){
 function manage(){
  return `<section class="panel"><div class="heading"><h2>积分成员</h2></div>${rows.map(m=>`<div class="row"><div>${esc(m.name)}<small>初始积分 ${m.base} · ${m.cs.map(c=>esc(c.name)).join('、')}</small></div>${edit?btn('cats:'+m.id,'分类设置','','outline'):''}${admin?btn('member:'+m.id,'编辑'):''}</div>`).join('')}</section>${admin?`<section class="panel"><div class="heading"><h2>登录账号与权限</h2>${S.demo?btn('setup','启用家庭账本','','outline'):btn('user','添加账号','plus','outline')}</div>${S.demo?'<p>启用后，可为家人设置管理员、可编辑或仅查看账号。</p>':S.users.map(u=>`<div class="row"><div>${esc(u.name)} · ${roles[u.role]}</div>${btn('user:'+u.id,'编辑')}</div>`).join('')}</section>`:''}`
 }
+// Read arithmetic only. Exact fractions avoid rounding away a fractional point.
+function evaluatePoints(source,allowZero=false){
+ const invalid=()=>{throw Error('请检查数字、运算符和括号')}
+ if(source.length>120)throw Error('算式过长')
+ const text=source.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
+  .replace(/[×xX]/g,'*').replace(/÷/g,'/').replace(/−/g,'-').trim().replace(/=$/,'')
+ const tokens=text.match(/\d+(?:\.\d*)?|\.\d+|\S/g)||[]
+ let i=0
+ function factor(){
+  const t=tokens[i++]
+  if(t==='+'||t==='-'){
+   const [n,d]=factor()
+   return [t==='-'?-n:n,d]
+  }
+  if(t==='('){
+   const result=expression()
+   if(tokens[i++]!==')')invalid()
+   return result
+  }
+  if(!t||!/^\d|^\.\d/.test(t))invalid()
+  const [whole,part='']=t.split('.')
+  return [BigInt(whole+part),10n**BigInt(part.length)]
+ }
+ function product(){
+  let [n,d]=factor()
+  while(tokens[i]==='*'||tokens[i]==='/'){
+   const op=tokens[i++]
+   const [a,b]=factor()
+   if(op==='/'&&a===0n)throw Error('除数不能为 0')
+   n*=op==='*'?a:b
+   d*=op==='*'?b:a
+  }
+  return [n,d]
+ }
+ function expression(){
+  let [n,d]=product()
+  while(tokens[i]==='+'||tokens[i]==='-'){
+   const op=tokens[i++]
+   const [a,b]=product()
+   n=n*b+(op==='+'?a:-a)*d
+   d*=b
+  }
+  return [n,d]
+ }
+ const [n,d]=expression()
+ if(i!==tokens.length)invalid()
+ if(n%d!==0n)throw Error('计算结果需为整数，不会自动取整')
+ const result=Number(n/d)
+ if(Math.abs(result)>999999)throw Error('结果须在 −999999 至 999999 之间')
+ if(!allowZero&&!result)throw Error('加扣分结果不能为 0')
+ return result
+}
+function pointsField(label,key,value=''){
+ return field(label,key,value,'text','required maxlength="120" autocomplete="off" inputmode="decimal" data-arithmetic aria-describedby="calculation" placeholder="例如 30+5−10 或 (10+5)×2"')+
+ '<div class="math-keys">'+['+','−','×','÷','(',')'].map(op=>btn('operator:'+op,op)).join('')+
+ '<button type="button" data-do="clearPoints">清空</button></div><output id="calculation" aria-live="polite"></output>'
+}
+function previewPoints(input){
+ const out=$('#calculation')
+ out.className=''
+ if(!input.value.trim()){out.textContent='可输入数字或算式，保存时计入结果';return}
+ try{
+  const result=evaluatePoints(input.value,input.name==='base')
+  out.textContent='计算结果　'+result+' 分'
+  out.className=color(result)
+ }catch(e){out.textContent=e.message;out.className='neg'}
+}
 function modal(title,html,save,label='保存'){
  dlg.innerHTML=`<form><div class="heading"><h2>${title}</h2>${btn('close','','close','','关闭')}</div>${html}<small class="error"></small>${save?'<button class="primary">'+label+'</button>':''}</form>`
+ const calc=dlg.querySelector('[data-arithmetic]')
+ if(calc){
+  previewPoints(calc)
+  calc.addEventListener('input',()=>{previewPoints(calc);dlg.querySelector('.error').textContent=''})
+  dlg.querySelector('.math-keys').onmousedown=e=>e.preventDefault()
+ }
  dlg.showModal()
  dlg.querySelector('form').onsubmit=async e=>{
  e.preventDefault()
@@ -365,6 +445,7 @@ function modal(title,html,save,label='保存'){
  if(button)button.disabled=true
  try{
  const data=Object.fromEntries(new FormData(e.target))
+ if(calc)data[calc.name]=evaluatePoints(calc.value,calc.name==='base')
  const next=await save(data)
  dlg.close();render();toast('已保存');if(next)next()
  }catch(x){$('.error').textContent=x.message}finally{if(button)button.disabled=false}
@@ -501,7 +582,7 @@ function ruleForm(rule,topic=''){
  '<datalist id="topics">'+ruleGroups().map(([name])=>`<option value="${esc(name)}"></option>`).join('')+'</datalist>'
  modal(rule?'编辑规则':'新增规则',group+
  field('计分条件','condition',rule?.condition||'','text','required maxlength="72" placeholder="例如 独立阅读 20 分钟"')+
- field('积分（扣分请输入负数）','points',rule?.points??'','number','required min="-999999" max="999999"')+
+ pointsField('积分（扣分请输入负数）','points',rule?.points??'')+
  (rule?btn('removeRule:'+rule.id,'删除规则','','danger'):''),
  async v=>{await api('rule',{...v,id:rule?.id,points:+v.points})},'保存规则')
 }
@@ -517,7 +598,7 @@ function score(cat,d,m=cat?find(S.cats,cat).member:rows[0].id){
  if(cat&&(!edit||!find(S.cats,cat).active))return modal(esc(find(rows,m).name)+' · '+esc(find(S.cats,cat).name)+' '+d.slice(5),records(list))
  modal('记一笔',memberSelect(m)+(cs.length?
  select('积分分类','cat',cs.map(c=>[c.id,c.name]),cat)+field('日期','day',d,'date','required min="1000-01-01" max="9998-12-31"')+
- presets()+field('积分（扣分请输入负数）','points','','number','required min="-999999" max="999999" placeholder="例如 5 或 -5"')+
+ presets()+pointsField('积分（扣分请输入负数）','points')+
  '<div class="quick">'+[-10,-5,-1,1,5,10].map(n=>btn('set:'+n,signed(n),'',color(n))).join('')+'</div>'+
  field('备注（选填）','note','','text','maxlength="120"')+'<div id="details">'+(list.length?records(list):'')+'</div>':btn('cats:'+m,'请先添加分类','plus','outline wide')),cs.length?async v=>{
  await api('score',{...v,cat:+v.cat,points:+v.points});week=mon(v.day)
@@ -530,6 +611,7 @@ function score(cat,d,m=cat?find(S.cats,cat).member:rows[0].id){
   preset.onchange=()=>{
    const r=find(S.rules,preset.value)
    points.value=r?r.points:''
+   previewPoints(points)
    if(!note.value||note.value===generated){
     generated=r?r.topic+' · '+r.condition:''
     note.value=generated
@@ -564,6 +646,15 @@ document.addEventListener('click',async e=>{
  case 'today':week=mon(today());break
  case 'print':window.print();return
  case 'score':case 'cell':return score(id,j)
+ case 'operator':case 'clearPoints':{
+ const input=dlg.querySelector('[data-arithmetic]')
+ input.focus()
+ if(a==='clearPoints')input.value=''
+ else if(input.value.length-input.selectionEnd+input.selectionStart<input.maxLength)
+  input.setRangeText(k,input.selectionStart,input.selectionEnd,'end')
+ input.dispatchEvent(new Event('input',{bubbles:true}))
+ return
+ }
  case 'set':$('[name=points]').value=k;$('[name=points]').dispatchEvent(new Event('input'));return
  case 'renameTopic':{
  const {topic}=find(S.rules,id)
@@ -589,7 +680,7 @@ document.addEventListener('click',async e=>{
  return modal(c?'编辑分类':'添加分类',field('分类名称','name',c?.name||'','text','required maxlength="8"')+(c?'<label class="check"><input type="checkbox" name="active" '+(c.active?'checked':'')+'>启用分类</label><p>改名会同步更新历史记录。停用后保留原有积分。</p>':''),async v=>{await api('cat',{...v,id:c?.id,member:id});return ()=>categories(id)})}
  case 'member':{
  const m=find(rows,id)
- return modal(m?'编辑成员':'添加成员',field('成员姓名','name',m?.name||'','text','required maxlength="10"')+field('初始积分（计入所有周的结余）','base',m?.base??0,'number'),async v=>{await api('member',{...v,id,base:+v.base});if(!id)return ()=>categories(S.members.at(-1).id)})}
+ return modal(m?'编辑成员':'添加成员',field('成员姓名','name',m?.name||'','text','required maxlength="10"')+pointsField('初始积分（计入所有周的结余）','base',m?.base??0),async v=>{await api('member',{...v,id,base:+v.base});if(!id)return ()=>categories(S.members.at(-1).id)})}
  case 'user':{
  const u=find(S.users,id)
  return modal(u?'编辑账号':'添加账号',field('用户名','name',u?.name||'')+pass(!!u)+select('账号权限','role',Object.entries(roles).filter(([r])=>id!==S.me.id||r==='admin'),u?.role||'view')+'<p>所有账号可查看全家积分。可编辑账号还可加扣分、删除记录和管理分类。只有管理员可管理成员、账号和积分规则。</p>',async v=>{await api('user',{...v,id})})}
