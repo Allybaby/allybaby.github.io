@@ -61,6 +61,18 @@ li{padding:.12em 0}li::marker{font-weight:bold}
 #passage .active{background:#ffea99;border-radius:4px}
 #status{font-size:14px;text-align:center;color:#8c3925}
 @media(max-width:480px){#controls{font-size:clamp(11px,3.5vw,14px)}#controls button,#controls select{padding:5px .45em}}
+nav{display:flex;align-items:stretch;gap:10px;flex:none}
+.homepage{color:var(--ink);text-decoration:none;font-weight:800}
+.homepage:hover{background:#fff1b6}
+@media(max-width:600px){
+ header{padding-inline:3%;font-size:14px;gap:4px}
+ header strong,nav{gap:6px}
+ header strong svg{width:28px}
+ header button,header .homepage{padding:6px 8px;font-size:12px;gap:4px}
+ .top nav{flex-direction:column;gap:5px}
+ .top nav .back{padding:3px 7px;justify-content:center;box-shadow:0 2px var(--ink)}
+}
+@media(max-width:350px){header strong svg{display:none}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -86,7 +98,7 @@ li{padding:.12em 0}li::marker{font-weight:bold}
 <path id="spark" d="M0-20Q2-3 15 0Q2 3 0 20Q-2 3-15 0Q-2-3 0-20Z" fill="#ffda57" stroke="#202e49" stroke-width="2.5"/>
 </defs></svg>
 <header><strong><svg width="39" height="34" viewBox="-42 -35 84 70"><use href="#book"/></svg>英语朗读角</strong>
-<button id="sound" aria-pressed="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></svg><span>音效开</span></button></header>
+<nav><a class="back homepage" href="https://allybaby.github.io/" aria-label="返回首页" title="返回首页"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" aria-hidden="true"><path d="M2 11 12 2l10 9h-2v10h-6v-7h-4v7H4V11Z"/></svg><span>返回首页</span></a><button id="sound" aria-pressed="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></svg><span>音效开</span></button></nav></header>
 <main id="home">
 <h1>朗读<span>大转盘</span></h1>
 <p id="hint" aria-live="polite">点击「开始」，抽取今天的朗读篇目</p>
@@ -102,7 +114,7 @@ li{padding:.12em 0}li::marker{font-weight:bold}
 </svg>
 <button id="start">开始</button></div></main>
 <main hidden id="read">
-<article><div class="top"><div><b id="unit"></b><h2 id="title" tabindex="-1" lang="en"></h2></div><button class="back" id="back">← 返回转盘</button></div>
+<article><div class="top"><div><b id="unit"></b><h2 id="title" tabindex="-1" lang="en"></h2></div><nav><a class="back homepage" href="https://allybaby.github.io/" aria-label="返回首页" title="返回首页"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" aria-hidden="true"><path d="M2 11 12 2l10 9h-2v10h-6v-7h-4v7H4V11Z"/></svg><span>返回首页</span></a><button class="back" id="back">← 返回转盘</button></nav></div>
 <section><div id="passage" lang="en"></div>
 <div><div id="controls">
 <button id="play">▶ 朗读</button><button id="stop" disabled>停止</button>
