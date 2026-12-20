@@ -200,7 +200,12 @@ async function api(action='state',b={}){
    method:'POST',headers:{apikey:publishableKey,'Content-Type':'application/json'},
    body:JSON.stringify({op,ticket:cloudTicket||null,payload}),signal:AbortSignal.timeout(20000)
   })
-  ensure(response.ok,'云端请求失败，请检查网络并刷新账本')
+  if(!response.ok){
+   const {code}=await response.json().catch(()=>({}))
+   const ref=typeof code==='string'&&/^[A-Z0-9]{4,12}$/.test(code)?code:'HTTP '+response.status
+   if(response.status===429)throw Error('操作过于频繁，请稍后重试')
+   throw Error((action==='user'?'账号修改未确认':'云端请求未完成')+'（'+ref+'），请重新登录核对')
+  }
   const v=await response.json()
   if(v.error)throw Error(v.error)
   if(v.ticket){cloudTicket=v.ticket;delete v.ticket}
@@ -209,6 +214,8 @@ async function api(action='state',b={}){
   if(!v.locked)v.scores.sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id)
  }catch(e){
   if(action==='logout'){cloudTicket='';S={locked:true};toast('本机已退出，请检查网络');return}
+  if(e.name==='TimeoutError'||e.name==='AbortError')throw Error('请求超时，请重新登录核对保存结果')
+  if(e instanceof TypeError&&/fetch|network|load failed/i.test(e.message))throw Error('无法连接云端，请检查网络后重试')
   throw e
  }finally{busy=false}
 }
