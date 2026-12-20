@@ -85,7 +85,8 @@ footer button{color:#bf651c;font-size:13px}
 .row div{flex:1;overflow-wrap:anywhere}
 .row small{display:block;color:var(--muted);margin-top:5px}
 dialog,.login{width:min(430px,94vw);border:none;border-radius:20px;padding:25px;color:inherit}
-.login{margin:14vh auto;text-align:center}
+.login{margin:clamp(12px,7vh,90px) auto;text-align:center}
+.login-hint{color:#827e76;text-align:left;font-size:13px;margin-top:-6px}
 .login h1{font-size:22px;margin:12px}
 dialog::backdrop{background:#34260e55;backdrop-filter:blur(3px)}
 form .heading,form .row{padding:6px 0}
@@ -188,10 +189,60 @@ function validateBackup(data){
  }
  return {members,cats,rules,scores}
 }
-// Send login credentials only to the project over HTTPS. Keep session tickets in memory.
+// Send login credentials only to the project over HTTPS.
 // No passwords or family data are bundled in the website.
 const projectUrl="https://xrjtlbsedpuslwmmsnpn.supabase.co", publishableKey="sb_publishable_0_7PlHPsqyo-veiSnaukEw_AZ-I_9UZ"
-let cloudTicket='',busy=false
+// The browser stores only a random ticket and its fixed server expiry.
+const authKey='allybaby.jifen.session.v1'
+function readSession(scope){
+ try{
+  const item=JSON.parse(window[scope].getItem(authKey))
+  if(item&&item.until>Date.now()&&/^[0-9a-f]{64}$/.test(item.ticket))return item
+  if(item)window[scope].removeItem(authKey)
+ }catch{}
+ return null
+}
+const restored=readSession('sessionStorage')||readSession('localStorage')
+let cloudTicket=restored?.ticket||'',busy=false,until=restored?.until||0,expiryTimer
+function forgetSession(){
+ clearTimeout(expiryTimer)
+ for(const scope of ['sessionStorage','localStorage']){
+  try{if(JSON.parse(window[scope].getItem(authKey))?.ticket===cloudTicket)window[scope].removeItem(authKey)}catch{}
+ }
+ cloudTicket=''
+ until=0
+}
+function lockLedger(){
+ forgetSession()
+ S={locked:true}
+ rows=[]
+ page=0
+ dlg.close()
+ dlg.replaceChildren()
+ render()
+}
+function watchExpiry(){
+ clearTimeout(expiryTimer)
+ if(!cloudTicket)return
+ if(Date.now()>=until){lockLedger();toast('登录已到期，请重新登录');return}
+ expiryTimer=setTimeout(watchExpiry,Math.min(until-Date.now(),86400000))
+}
+function rememberSession(ticket,expires,days){
+ cloudTicket=ticket
+ until=expires
+ try{
+  const store=['1','7','30'].includes(String(days))?localStorage:sessionStorage
+  store.setItem(authKey,JSON.stringify({ticket,until}))
+ }catch{toast('浏览器未允许保存登录状态，本次仅在当前页面有效')}
+ watchExpiry()
+}
+window.addEventListener('storage',e=>{
+ if(!cloudTicket||e.storageArea!==localStorage||(e.key!==authKey&&e.key!==null))return
+ if(readSession('sessionStorage')?.ticket===cloudTicket)return
+ if(readSession('localStorage')?.ticket!==cloudTicket)lockLedger()
+})
+window.addEventListener('pageshow',e=>{if(e.persisted&&cloudTicket){watchExpiry();if(cloudTicket)load()}})
+
 async function api(action='state',b={}){
  if(!cloudTicket&&action==='state'){S={locked:true};return}
  if(busy&&action==='state')return
@@ -203,9 +254,11 @@ async function api(action='state',b={}){
    op='save'
    payload={revision:S.revision,data:changeLedger(action,b)}
   }
+  const requestedTicket=cloudTicket
+  if(action==='logout')lockLedger()
   const response=await fetch(projectUrl+'/rest/v1/rpc/jifen_v1',{
    method:'POST',headers:{apikey:publishableKey,'Content-Type':'application/json'},
-   body:JSON.stringify({op,ticket:cloudTicket||null,payload}),signal:AbortSignal.timeout(20000)
+   body:JSON.stringify({op,ticket:requestedTicket||null,payload}),signal:AbortSignal.timeout(20000)
   })
   if(!response.ok){
    const {code}=await response.json().catch(()=>({}))
@@ -215,12 +268,17 @@ async function api(action='state',b={}){
   }
   const v=await response.json()
   if(v.error)throw Error(v.error)
-  if(v.ticket){cloudTicket=v.ticket;delete v.ticket}
-  if(v.locked){cloudTicket='';dlg.close();if(action!=='logout'){S=v;render();throw Error('请重新登录')}}
+  if(action!=='logout'&&requestedTicket!==cloudTicket)throw Error('登录状态已改变，请重新登录')
+  if(v.ticket){
+   rememberSession(v.ticket,v.expiresAt,b.remember)
+   delete v.ticket
+  }
+  if(v.locked&&action!=='logout'){lockLedger();toast('登录已失效，请重新登录');return}
   S=v
   if(!v.locked)v.scores.sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id)
  }catch(e){
-  if(action==='logout'){cloudTicket='';S={locked:true};toast('本机已退出，请检查网络');return}
+  if(action==='logout'){toast('本机已退出，未能确认云端退出');return}
+  if(!S){S={locked:true};render()}
   if(e.name==='TimeoutError'||e.name==='AbortError')throw Error('请求超时，请重新登录核对保存结果')
   if(e instanceof TypeError&&/fetch|network|load failed/i.test(e.message))throw Error('无法连接云端，请检查网络后重试')
   throw e
@@ -319,7 +377,7 @@ const field=(label,key,v='',type='text',attrs='required maxlength="16"')=>`<labe
 const select=(label,key,options,v)=>`<label>${label}<select name="${key}" required>${options.map(([id,n])=>`<option value="${id}" ${id==v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`
 const pass=(optional=false)=>field('密码'+(optional?'（留空则不修改）':''),'password','','password',(optional?'':'required ')+'minlength="8" maxlength="128" placeholder="至少 8 位"')
 function render(){
- if(S.locked){app.innerHTML=`<form class="login panel"><a href="/" class="home-link">← 学习小站</a><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHBhdGggZmlsbD0iI2ZmYzQzZCIgc3Ryb2tlPSIjZWQ5MjE5IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTIxIDZRMjYgLTIgMzEgNkwzNiAxNUw0NiAxN1E1NCAxOSA0OCAyNkw0MSAzM0w0MiA0M1E0MiA1MSAzNSA0OEwyNiA0M0wxNiA0OFE4IDUxIDEwIDQyTDExIDMyTDQgMjVRLTEgMTggNyAxNkwxNyAxNVoiLz48cGF0aCBkPSJNMTggMjN2M20xNS0zdjNtLTExIDRxNCA1IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNTYzMzIxIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMyAyOWgzbTIwIDBoMyIgc3Ryb2tlPSIjZmY4ODYzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=" width="54"><h1>登录家庭积分簿</h1>${field('用户名','name')+pass()}<button class="primary">登录云端账本</button><p>请使用家庭管理员分配的账号登录</p><small class="error"></small></form>`
+ if(S.locked){app.innerHTML=`<form class="login panel"><a href="/" class="home-link">← 学习小站</a><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHBhdGggZmlsbD0iI2ZmYzQzZCIgc3Ryb2tlPSIjZWQ5MjE5IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTIxIDZRMjYgLTIgMzEgNkwzNiAxNUw0NiAxN1E1NCAxOSA0OCAyNkw0MSAzM0w0MiA0M1E0MiA1MSAzNSA0OEwyNiA0M0wxNiA0OFE4IDUxIDEwIDQyTDExIDMyTDQgMjVRLTEgMTggNyAxNkwxNyAxNVoiLz48cGF0aCBkPSJNMTggMjN2M20xNS0zdjNtLTExIDRxNCA1IDggMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNTYzMzIxIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMyAyOWgzbTIwIDBoMyIgc3Ryb2tlPSIjZmY4ODYzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=" width="54"><h1>登录家庭积分簿</h1>${field('用户名','name')+pass()+select('免登录时间','remember',[[0,'仅本次会话'],[1,'1 天'],[7,'7 天'],[30,'30 天']],0)}<div class="login-hint">共用设备建议选择「仅本次会话」</div><button class="primary">登录云端账本</button><p>请使用家庭管理员分配的账号登录</p><small class="error"></small></form>`
  $('form').onsubmit=async e=>{e.preventDefault();try{await api('login',Object.fromEntries(new FormData(e.target)));render()}catch(x){$('small').textContent=x.message}};return}
  admin=S.me.role==='admin';edit=S.me.role!=='view'
  days=Array.from({length:7},(_,i)=>shift(week,i))
@@ -336,8 +394,13 @@ function render(){
  const date=$('.dates input')
  if(date){date.onclick=()=>date.showPicker?.();date.onchange=()=>{if(date.value){week=mon(date.value);render()}}}
 }
+function memberArt(id,index){
+ if(id===1)return 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHRpdGxlPuivu+S5pueahOWwj+eMtOWtkDwvdGl0bGU+CjxwYXRoIGZpbGw9IiNmZmRmOWQiIGQ9Ik0wIDE1MFE2MiAxMDQgMTI0IDEyMlExNjYgOTUgMjEwIDk1VjE1MCIvPgo8cGF0aCBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iLjg2IiBkPSJNMTQyIDQwYTEyIDEyIDAgMCAxIDEyLTExYTE3IDE3IDAgMCAxIDMzLTFxMTQtMSAxNiAxMloiLz4KPHBhdGggZmlsbD0iI2ZmYjUyYiIgZD0iTTI4IDQwcTIgMTAgMTAgMTItOSAyLTEwIDExLTMtMTAtMTEtMTEgOS0yIDExLTEyTTE2MyA0NWwzIDcgOCAyLTggMy0zIDgtMy04LTctMyA3LTJaIi8+CjxnIHN0cm9rZT0iIzYwMzkyMSIgc3Ryb2tlLXdpZHRoPSIzLjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0iI2JkNzU0MiI+CjxwYXRoIGlkPSJ0YWlsIiBkPSJNMTM2IDE0MUMxODUgMTQ5IDIwNiA4NiAxNzggODRDMTU2IDgyIDE1OCAxMTAgMTczIDEwNCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxNSIvPgo8cGF0aCBkPSJNMTM2IDE0MUMxODUgMTQ5IDIwNiA4NiAxNzggODRDMTU2IDgyIDE1OCAxMTAgMTczIDEwNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYmM3NDQxIiBzdHJva2Utd2lkdGg9IjguNCIvPgo8cGF0aCBkPSJNNTMgMTUwUTUzIDk2IDk3IDk2VDE1MiAxNTQiLz4KPGNpcmNsZSBjeD0iNDgiIGN5PSI3NiIgcj0iMTciLz48Y2lyY2xlIGN4PSIxNDYiIGN5PSI3NCIgcj0iMTciLz4KPGcgZmlsbD0iI2ZmYWU4OSIgc3Ryb2tlPSJub25lIj48Y2lyY2xlIGN4PSI0OCIgY3k9Ijc2IiByPSIxMCIvPjxjaXJjbGUgY3g9IjE0NiIgY3k9Ijc0IiByPSIxMCIvPjwvZz4KPHBhdGggZD0iTTQ2IDc1UTQ2IDM4IDg0IDMxUTgwIDI0IDczIDIzUTg0IDE3IDk1IDI2UTk3IDE4IDExMCAxNkwxMDYgMjlRMTQ4IDMzIDE0OSA3MkMxNTMgMTAzIDEyOCAxMTQgOTcgMTE0UzQxIDEwMyA0NiA3NVoiLz4KPGcgc3Ryb2tlPSJub25lIj4KPHBhdGggZmlsbD0iI2ZmZTFiMiIgZD0iTTk3IDYwQzcyIDMwIDQ5IDU4IDU5IDc5QzQzIDEwMyA3NyAxMTEgOTcgMTExQzEyMSAxMTEgMTUxIDEwMCAxMzUgNzdDMTQ0IDQ5IDExNCAzNSA5NyA2MFoiLz4KPGcgZmlsbD0iIzQxMjgxOSI+PGVsbGlwc2UgY3g9Ijc3IiBjeT0iNzIiIHJ4PSI0IiByeT0iNS42Ii8+PGVsbGlwc2UgY3g9IjExNyIgY3k9IjcyIiByeD0iNCIgcnk9IjUuNiIvPjxlbGxpcHNlIGN4PSI5NyIgY3k9IjgwIiByeD0iNC41IiByeT0iMy4yIi8+PC9nPgo8ZyBmaWxsPSIjZmY5Njc5Ij48ZWxsaXBzZSBjeD0iNjgiIGN5PSI4NCIgcng9IjciIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEyNiIgY3k9Ijg0IiByeD0iNyIgcnk9IjQiLz48L2c+PC9nPgo8cGF0aCBkPSJNODcgODhxMTAgMTEgMjAgMCIgZmlsbD0ibm9uZSIvPgo8cGF0aCBmaWxsPSIjZmZmYWYwIiBkPSJNNDIgMTAyUTY5IDk1IDk2IDExMVExMTggOTcgMTQ4IDEwM0wxMzkgMTQ2SDU1WiIvPgo8cGF0aCBmaWxsPSIjNzViM2Y1IiBkPSJNMzggMTA3UTY5IDEwMyA5NiAxMTZRMTE4IDEwNSAxNTEgMTA4TDE0MiAxNDdRMTE5IDE0NSA5NiAxNTFRNzIgMTQ1IDUwIDE0N1oiLz4KPHBhdGggZD0iTTk2IDExNnYzNCIvPgo8ZyBmaWxsPSIjZmZjZjkxIj48ZWxsaXBzZSBjeD0iNDkiIGN5PSIxMjciIHJ4PSIxMSIgcnk9IjEwIi8+PGVsbGlwc2UgY3g9IjE0MiIgY3k9IjEyNyIgcng9IjExIiByeT0iMTAiLz48L2c+CjwvZz48cGF0aCBmaWxsPSIjZmZmNWJhIiBkPSJNNzIgMTE5bDMgNSA2IDEtNSA0IDEgNi02LTMtNSAyIDEtNi00LTQgNi0xWiIvPjwvc3ZnPgo='
+ if(id===2)return 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHRpdGxlPuWQkOS/oeeahOWwj+ibhzwvdGl0bGU+CjxwYXRoIGZpbGw9IiNiOWViZDkiIGQ9Ik0wIDE1MFEzNiAxMTQgMTA0IDEyN1ExNTcgOTYgMjEwIDEwNlYxNTAiLz4KPHBhdGggZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjg4IiBkPSJNMTQyIDQxcTEtMTIgMTQtMTJhMTYgMTYgMCAwIDEgMzEgMXExMi0xIDE1IDExWiIvPgo8cGF0aCBmaWxsPSIjZmNiODM0IiBkPSJNMzUgMzVxMiAxMCAxMCAxMi05IDItMTAgMTEtMy0xMC0xMS0xMSA5LTIgMTEtMTJNMTY3IDU2bDMgNyA4IDItOCAzLTMgOC0zLTgtNy0zIDctMloiLz4KPGcgc3Ryb2tlPSIjMjI1MjQ0IiBzdHJva2Utd2lkdGg9IjMuNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSIjNjlkMmE1Ij4KPHBhdGggZD0iTTEyOCAxMTRRMTc1IDEzNCAxODQgOTJDMTg2IDgzIDE5MiA4NyAxOTMgOTlRMTk4IDE0MyAxNDIgMTQ4WiIvPgo8cGF0aCBkPSJNNzEgMTQyQzQyIDEwOSA5NCAxMDIgMTM2IDExMUMxNzcgMTE5IDE3OCAxNTAgMTQ3IDE1MEg2OFoiIGZpbGw9IiM0OGJiOTAiLz4KPHBhdGggZD0iTTgzIDgyQzEzNyA5MyAxMTIgMTEyIDc5IDExN1E0NiAxMjIgNTAgMTM5QzU0IDE1NSAxMjkgMTU1IDE0NSAxNDFRMTU0IDEzMSAxMzEgMTI2QzE2NiA5NiAxNDIgNjMgMTE3IDU5WiIvPgo8cGF0aCBkPSJNODIgOTZROTUgOTggMTExIDkzUTE0NCAxMTggODMgMTIyUTEyOSAxMTQgOTcgOThaIiBmaWxsPSIjZmZmM2JiIiBzdHJva2U9Im5vbmUiLz4KPHBhdGggZD0iTTUzIDEzNlE2MSAxMjEgMTE3IDEyNUwxMzIgMTI2IiBmaWxsPSJub25lIi8+CjxwYXRoIGQ9Ik00NCA3M0M0MiA0OCA2NCAzMCA5NSAzMEMxMjcgMjkgMTQ0IDQ3IDE0NCA3MUMxNDUgOTQgMTE3IDEwMSA5MiAxMDFTNDUgOTYgNDQgNzNaIi8+CjxwYXRoIGZpbGw9IiNmZmY1YzUiIHN0cm9rZT0ibm9uZSIgZD0iTTQ3IDgwUTY3IDg3IDk0IDgzUTEyNiA3OCAxMzkgODNDMTI2IDEwNSA1NiAxMDQgNDcgODBaIi8+CjxnIGZpbGw9IiMzNmFjODIiIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iMTA4IiBjeT0iNDMiIHI9IjQiLz48Y2lyY2xlIGN4PSIxMTgiIGN5PSI0OSIgcj0iMyIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iNDciIHI9IjIuNCIvPjxjaXJjbGUgY3g9IjE0MSIgY3k9IjEwNSIgcj0iNCIvPjxjaXJjbGUgY3g9IjEzNCIgY3k9IjExNCIgcj0iMi41Ii8+PGNpcmNsZSBjeD0iMTAxIiBjeT0iMTM4IiByPSI0Ii8+PGNpcmNsZSBjeD0iMTEzIiBjeT0iMTM0IiByPSIzIi8+PGNpcmNsZSBjeD0iMTc0IiBjeT0iMTIyIiByPSIzLjUiLz48L2c+CjxnIGZpbGw9IiMxOTNlMzMiIHN0cm9rZT0ibm9uZSI+PGVsbGlwc2UgY3g9IjY1IiBjeT0iNjUiIHJ4PSI0LjYiIHJ5PSI2Ii8+PGVsbGlwc2UgY3g9IjExMyIgY3k9IjY1IiByeD0iNC42IiByeT0iNiIvPjxjaXJjbGUgY3g9Ijg0IiBjeT0iNzMiIHI9IjEuOCIvPjxjaXJjbGUgY3g9IjkyIiBjeT0iNzMiIHI9IjEuOCIvPjwvZz4KPGcgZmlsbD0iI2ZmOWI4MiIgc3Ryb2tlPSJub25lIj48ZWxsaXBzZSBjeD0iNTkiIGN5PSI3NiIgcng9IjciIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEyMiIgY3k9Ijc2IiByeD0iOCIgcnk9IjQiLz48L2c+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U5NjE3MCIgc3Ryb2tlLXdpZHRoPSI0IiBkPSJNODcgODZRODQgOTkgNjkgMTAyTDYwIDk5TTY5IDEwMkw2MyAxMTAiLz4KPHBhdGggZD0iTTc0IDgyUTg3IDkyIDEwMiA4MSIgZmlsbD0ibm9uZSIvPgo8L2c+PC9zdmc+Cg=='
+ return index%2?'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2I5ZWJkOSIgZD0iTTAgMTUwUTM2IDExNCAxMDQgMTI3UTE1NyA5NiAyMTAgMTA2VjE1MCIvPgo8cGF0aCBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODgiIGQ9Ik0xNDIgNDFxMS0xMiAxNC0xMmExNiAxNiAwIDAgMSAzMSAxcTEyLTEgMTUgMTFaIi8+CjxwYXRoIGZpbGw9IiNmY2I4MzQiIGQ9Ik00MSAzMnEyIDEwIDEwIDEyLTkgMi0xMCAxMS0zLTEwLTExLTExIDktMiAxMS0xMk0xNzMgNjNsMyA3IDggMi04IDMtMyA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiMyNjRiNDEiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9IiM3MWQzYWUiPgo8cGF0aCBmaWxsPSIjNDZhZThiIiBkPSJNOTEgMzlxNS0zMCAyNC02IDI0LTE2IDIzIDEzIDI5LTQgMTQgMjAgMjQgNSAzIDIyIDIzIDUgNCAyMCAxOS0yIDE1IDE2bC00MiA5WiIvPgo8cGF0aCBkPSJNODMgMTUyTDgxIDExMFEzOCAxMDUgNDggNzVRNTEgNjQgNjYgNjFRNzcgMjMgMTE3IDMzUTE1MCAzOSAxNDkgODFRMTQ3IDEyMiAxNzQgMTI0UTE4OCAxMjQgMTkyIDExMVEyMDIgMTQ2IDE2MSAxNTIiLz4KPHBhdGggZmlsbD0iI2ZmZjVjNSIgc3Ryb2tlPSJub25lIiBkPSJNODYgMTEzUTEyNSAxMDcgMTMyIDE1Mkg3OFoiLz4KPHBhdGggZmlsbD0ibm9uZSIgZD0iTTgyIDExMHEyMSA0IDM0LTVNNzMgOTBxMTAgOSAyMC0xIi8+CjxnIGZpbGw9IiMyMDNkMzYiIHN0cm9rZT0ibm9uZSI+PGVsbGlwc2UgY3g9Ijc5IiBjeT0iNjkiIHJ4PSI0IiByeT0iNS41Ii8+PGVsbGlwc2UgY3g9IjExNyIgY3k9IjY4IiByeD0iNCIgcnk9IjUuNSIvPjxjaXJjbGUgY3g9IjU3IiBjeT0iODAiIHI9IjIiLz48Y2lyY2xlIGN4PSI2NiIgY3k9IjgwIiByPSIyIi8+PGVsbGlwc2UgY3g9IjEyMiIgY3k9IjgwIiByeD0iOSIgcnk9IjUiIGZpbGw9IiNmZjk3ODAiLz48Y2lyY2xlIGN4PSIxMzEiIGN5PSI1MyIgcj0iNCIgZmlsbD0iIzQzYjI4YyIvPjxjaXJjbGUgY3g9IjEyMSIgY3k9IjQ4IiByPSIyLjgiIGZpbGw9IiM0M2IyOGMiLz48L2c+CjxwYXRoIGZpbGw9IiNmZmNiNDAiIGQ9Ik04MCAxNDZMMzUgOTMgMzMgNzMgNTIgODAgOTggMTM0WiIvPjxwYXRoIGZpbGw9IiNmZmYxY2UiIGQ9Ik0zNSA5M0wzMyA3MyA1MiA4MFoiLz48cGF0aCBkPSJNMzQgODJsNy01LTgtNFoiIGZpbGw9IiMyOTRiNDEiLz4KPHBhdGggZD0iTTcyIDEyMXEtMTctMi0xMyAxMiA1IDEwIDIxIDFNMTIxIDEyOHEtMjUtMjAtMzEtNS01IDEzIDIwIDE3Ii8+CjxwYXRoIGZpbGw9IiNmZmZkZmEiIGQ9Ik0yOSAxNTFsMTEtMTNoNzVsMTkgMTNaIi8+PC9nPjwvc3ZnPgo=':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2ZmZGY5ZCIgZD0iTTAgMTUwUTYyIDEwNCAxMjQgMTIyUTE2NiA5NSAyMTAgOTVWMTUwIi8+CjxwYXRoIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIgZD0iTTE0MiA0MGExMiAxMiAwIDAgMSAxMi0xMWExNyAxNyAwIDAgMSAzMy0xcTE0LTEgMTYgMTJaIi8+CjxwYXRoIGZpbGw9IiNmZmI3MmIiIGQ9Ik0zNyAzOHEyIDExIDEwIDEyLTkgMi0xMCAxMi0zLTExLTExLTEyIDktMiAxMS0xMk0xNTQgNjRsNCA3IDggMi04IDMtNCA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiM2NzNkMjciIHN0cm9rZS13aWR0aD0iMy4zIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjZmZiNTQwIj4KPHBhdGggZD0iTTE0MyAxMzNRMTc3IDEzMCAxNzQgMTA3QzE3MSA5MiAxOTAgOTEgMTkwIDEwOFExOTIgMTQ1IDE0MyAxNDlaIi8+CjxwYXRoIGZpbGw9IiM3NTQzMmUiIHN0cm9rZT0ibm9uZSIgZD0iTTE3NiAxMTVsMTMgNC0yIDYtMTItNG0tNyA4IDggOC01IDUtOC0xMCIvPgo8cGF0aCBkPSJNNjQgMTQ2UTY1IDkwIDEwMiA4OFExNTAgODUgMTU1IDE0OVoiLz4KPGNpcmNsZSBjeD0iNjQiIGN5PSI0OCIgcj0iMTciLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI0NiIgcj0iMTciLz4KPGcgZmlsbD0iI2ZmZGZhZSIgc3Ryb2tlPSJub25lIj48Y2lyY2xlIGN4PSI2NCIgY3k9IjQ4IiByPSIxMCIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjQ2IiByPSIxMCIvPjwvZz4KPHBhdGggZD0iTTQ4IDc2UTUxIDMxIDEwMCAzMFExNDYgMjcgMTU0IDcyQzE2MiAxMDEgMTMzIDExMyAxMDIgMTEzUzQwIDEwNiA0OCA3NloiLz4KPGcgc3Ryb2tlPSJub25lIj48cGF0aCBmaWxsPSIjZmZmNmQ5IiBkPSJNNTQgOTRRNTEgNzUgNzggODBRMTAyIDY3IDExNyA3OVExNDMgNzIgMTQ4IDkyUTE0NCAxMDkgMTAzIDExMVE2NCAxMTEgNTQgOTQiLz4KPHBhdGggZmlsbD0iIzczNDEyNiIgZD0iTTgzIDMzbDEwLTJxLTIgMjgtMTAgMk05OSAzMWgxMHEtNCAzMy0xMCAwbTE2IDEgMTAgM3EtMTAgMjItMTAtM001MCA2NnEyNyA4LTIgOG0wIDZxMjEgMiAwIDltMTA1LTI0cS0yNSAxMSAyIDltMCA2cS0yMyA2IDAgOSIvPgo8ZyBmaWxsPSIjNDUyYzIyIj48ZWxsaXBzZSBjeD0iNzgiIGN5PSI3MiIgcng9IjQiIHJ5PSI1LjUiLz48ZWxsaXBzZSBjeD0iMTIxIiBjeT0iNzEiIHJ4PSI0IiByeT0iNS41Ii8+PHBhdGggZD0iTTk0IDc4cTUtNCAxMSAwLTQgOS0xMSAwIi8+PC9nPgo8ZyBmaWxsPSIjZmY5MzcyIj48ZWxsaXBzZSBjeD0iNjgiIGN5PSI4MiIgcng9IjgiIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEzMiIgY3k9IjgxIiByeD0iOCIgcnk9IjQiLz48L2c+PC9nPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xMDAgODFxLTQgOS0xMSA0bTExLTRxNSA5IDExIDQiLz4KPHBhdGggZmlsbD0iI2ZmZmFmMCIgZD0iTTQyIDEwMlE2OSA5NSA5NiAxMTFRMTE4IDk3IDE0OCAxMDNMMTM5IDE0Nkg1NVoiLz4KPHBhdGggZmlsbD0iIzc1YjNmNSIgZD0iTTM4IDEwN1E2OSAxMDMgOTYgMTE2UTExOCAxMDUgMTUxIDEwOEwxNDIgMTQ3UTExOSAxNDUgOTYgMTUxUTcyIDE0NSA1MCAxNDdaIi8+CjxwYXRoIGQ9Ik05NiAxMTZ2MzQiLz48ZWxsaXBzZSBjeD0iNDkiIGN5PSIxMjciIHJ4PSIxMSIgcnk9IjEwIi8+PGVsbGlwc2UgY3g9IjE0MiIgY3k9IjEyNyIgcng9IjExIiByeT0iMTAiLz4KPC9nPjxwYXRoIGZpbGw9IiNmZmY1YmEiIGQ9Ik03MiAxMTlsMyA1IDYgMS01IDQgMSA2LTYtMy01IDIgMS02LTQtNCA2LTFaIi8+PC9zdmc+Cg=='
+}
 function board(){
- return `<div class="cards">${rows.map((m,i)=>`<article class="theme${i%2}"><img src="${i%2?'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2I5ZWJkOSIgZD0iTTAgMTUwUTM2IDExNCAxMDQgMTI3UTE1NyA5NiAyMTAgMTA2VjE1MCIvPgo8cGF0aCBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODgiIGQ9Ik0xNDIgNDFxMS0xMiAxNC0xMmExNiAxNiAwIDAgMSAzMSAxcTEyLTEgMTUgMTFaIi8+CjxwYXRoIGZpbGw9IiNmY2I4MzQiIGQ9Ik00MSAzMnEyIDEwIDEwIDEyLTkgMi0xMCAxMS0zLTEwLTExLTExIDktMiAxMS0xMk0xNzMgNjNsMyA3IDggMi04IDMtMyA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiMyNjRiNDEiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9IiM3MWQzYWUiPgo8cGF0aCBmaWxsPSIjNDZhZThiIiBkPSJNOTEgMzlxNS0zMCAyNC02IDI0LTE2IDIzIDEzIDI5LTQgMTQgMjAgMjQgNSAzIDIyIDIzIDUgNCAyMCAxOS0yIDE1IDE2bC00MiA5WiIvPgo8cGF0aCBkPSJNODMgMTUyTDgxIDExMFEzOCAxMDUgNDggNzVRNTEgNjQgNjYgNjFRNzcgMjMgMTE3IDMzUTE1MCAzOSAxNDkgODFRMTQ3IDEyMiAxNzQgMTI0UTE4OCAxMjQgMTkyIDExMVEyMDIgMTQ2IDE2MSAxNTIiLz4KPHBhdGggZmlsbD0iI2ZmZjVjNSIgc3Ryb2tlPSJub25lIiBkPSJNODYgMTEzUTEyNSAxMDcgMTMyIDE1Mkg3OFoiLz4KPHBhdGggZmlsbD0ibm9uZSIgZD0iTTgyIDExMHEyMSA0IDM0LTVNNzMgOTBxMTAgOSAyMC0xIi8+CjxnIGZpbGw9IiMyMDNkMzYiIHN0cm9rZT0ibm9uZSI+PGVsbGlwc2UgY3g9Ijc5IiBjeT0iNjkiIHJ4PSI0IiByeT0iNS41Ii8+PGVsbGlwc2UgY3g9IjExNyIgY3k9IjY4IiByeD0iNCIgcnk9IjUuNSIvPjxjaXJjbGUgY3g9IjU3IiBjeT0iODAiIHI9IjIiLz48Y2lyY2xlIGN4PSI2NiIgY3k9IjgwIiByPSIyIi8+PGVsbGlwc2UgY3g9IjEyMiIgY3k9IjgwIiByeD0iOSIgcnk9IjUiIGZpbGw9IiNmZjk3ODAiLz48Y2lyY2xlIGN4PSIxMzEiIGN5PSI1MyIgcj0iNCIgZmlsbD0iIzQzYjI4YyIvPjxjaXJjbGUgY3g9IjEyMSIgY3k9IjQ4IiByPSIyLjgiIGZpbGw9IiM0M2IyOGMiLz48L2c+CjxwYXRoIGZpbGw9IiNmZmNiNDAiIGQ9Ik04MCAxNDZMMzUgOTMgMzMgNzMgNTIgODAgOTggMTM0WiIvPjxwYXRoIGZpbGw9IiNmZmYxY2UiIGQ9Ik0zNSA5M0wzMyA3MyA1MiA4MFoiLz48cGF0aCBkPSJNMzQgODJsNy01LTgtNFoiIGZpbGw9IiMyOTRiNDEiLz4KPHBhdGggZD0iTTcyIDEyMXEtMTctMi0xMyAxMiA1IDEwIDIxIDFNMTIxIDEyOHEtMjUtMjAtMzEtNS01IDEzIDIwIDE3Ii8+CjxwYXRoIGZpbGw9IiNmZmZkZmEiIGQ9Ik0yOSAxNTFsMTEtMTNoNzVsMTkgMTNaIi8+PC9nPjwvc3ZnPgo=':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMTAgMTUwIj4KPHBhdGggZmlsbD0iI2ZmZGY5ZCIgZD0iTTAgMTUwUTYyIDEwNCAxMjQgMTIyUTE2NiA5NSAyMTAgOTVWMTUwIi8+CjxwYXRoIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii44NSIgZD0iTTE0MiA0MGExMiAxMiAwIDAgMSAxMi0xMWExNyAxNyAwIDAgMSAzMy0xcTE0LTEgMTYgMTJaIi8+CjxwYXRoIGZpbGw9IiNmZmI3MmIiIGQ9Ik0zNyAzOHEyIDExIDEwIDEyLTkgMi0xMCAxMi0zLTExLTExLTEyIDktMiAxMS0xMk0xNTQgNjRsNCA3IDggMi04IDMtNCA4LTMtOC03LTMgNy0yWiIvPgo8ZyBzdHJva2U9IiM2NzNkMjciIHN0cm9rZS13aWR0aD0iMy4zIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSIjZmZiNTQwIj4KPHBhdGggZD0iTTE0MyAxMzNRMTc3IDEzMCAxNzQgMTA3QzE3MSA5MiAxOTAgOTEgMTkwIDEwOFExOTIgMTQ1IDE0MyAxNDlaIi8+CjxwYXRoIGZpbGw9IiM3NTQzMmUiIHN0cm9rZT0ibm9uZSIgZD0iTTE3NiAxMTVsMTMgNC0yIDYtMTItNG0tNyA4IDggOC01IDUtOC0xMCIvPgo8cGF0aCBkPSJNNjQgMTQ2UTY1IDkwIDEwMiA4OFExNTAgODUgMTU1IDE0OVoiLz4KPGNpcmNsZSBjeD0iNjQiIGN5PSI0OCIgcj0iMTciLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI0NiIgcj0iMTciLz4KPGcgZmlsbD0iI2ZmZGZhZSIgc3Ryb2tlPSJub25lIj48Y2lyY2xlIGN4PSI2NCIgY3k9IjQ4IiByPSIxMCIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjQ2IiByPSIxMCIvPjwvZz4KPHBhdGggZD0iTTQ4IDc2UTUxIDMxIDEwMCAzMFExNDYgMjcgMTU0IDcyQzE2MiAxMDEgMTMzIDExMyAxMDIgMTEzUzQwIDEwNiA0OCA3NloiLz4KPGcgc3Ryb2tlPSJub25lIj48cGF0aCBmaWxsPSIjZmZmNmQ5IiBkPSJNNTQgOTRRNTEgNzUgNzggODBRMTAyIDY3IDExNyA3OVExNDMgNzIgMTQ4IDkyUTE0NCAxMDkgMTAzIDExMVE2NCAxMTEgNTQgOTQiLz4KPHBhdGggZmlsbD0iIzczNDEyNiIgZD0iTTgzIDMzbDEwLTJxLTIgMjgtMTAgMk05OSAzMWgxMHEtNCAzMy0xMCAwbTE2IDEgMTAgM3EtMTAgMjItMTAtM001MCA2NnEyNyA4LTIgOG0wIDZxMjEgMiAwIDltMTA1LTI0cS0yNSAxMSAyIDltMCA2cS0yMyA2IDAgOSIvPgo8ZyBmaWxsPSIjNDUyYzIyIj48ZWxsaXBzZSBjeD0iNzgiIGN5PSI3MiIgcng9IjQiIHJ5PSI1LjUiLz48ZWxsaXBzZSBjeD0iMTIxIiBjeT0iNzEiIHJ4PSI0IiByeT0iNS41Ii8+PHBhdGggZD0iTTk0IDc4cTUtNCAxMSAwLTQgOS0xMSAwIi8+PC9nPgo8ZyBmaWxsPSIjZmY5MzcyIj48ZWxsaXBzZSBjeD0iNjgiIGN5PSI4MiIgcng9IjgiIHJ5PSI0Ii8+PGVsbGlwc2UgY3g9IjEzMiIgY3k9IjgxIiByeD0iOCIgcnk9IjQiLz48L2c+PC9nPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xMDAgODFxLTQgOS0xMSA0bTExLTRxNSA5IDExIDQiLz4KPHBhdGggZmlsbD0iI2ZmZmFmMCIgZD0iTTQyIDEwMlE2OSA5NSA5NiAxMTFRMTE4IDk3IDE0OCAxMDNMMTM5IDE0Nkg1NVoiLz4KPHBhdGggZmlsbD0iIzc1YjNmNSIgZD0iTTM4IDEwN1E2OSAxMDMgOTYgMTE2UTExOCAxMDUgMTUxIDEwOEwxNDIgMTQ3UTExOSAxNDUgOTYgMTUxUTcyIDE0NSA1MCAxNDdaIi8+CjxwYXRoIGQ9Ik05NiAxMTZ2MzQiLz48ZWxsaXBzZSBjeD0iNDkiIGN5PSIxMjciIHJ4PSIxMSIgcnk9IjEwIi8+PGVsbGlwc2UgY3g9IjE0MiIgY3k9IjEyNyIgcng9IjExIiByeT0iMTAiLz4KPC9nPjxwYXRoIGZpbGw9IiNmZmY1YmEiIGQ9Ik03MiAxMTlsMyA1IDYgMS01IDQgMSA2LTYtMy01IDIgMS02LTQtNCA2LTFaIi8+PC9zdmc+Cg=='}" alt=""><h2><i></i>${esc(m.name)}</h2><div class="stats">${[['本周积分',signed(m.total)],['上周结余',m.prior],['累计积分',sum(m.list,m.prior)]].map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')}</div></article>`).join('')}</div>
+ return `<div class="cards">${rows.map((m,i)=>`<article class="theme${i%2}"><img src="${memberArt(m.id,i)}" alt=""><h2><i></i>${esc(m.name)}</h2><div class="stats">${[['本周积分',signed(m.total)],['上周结余',m.prior],['累计积分',sum(m.list,m.prior)]].map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')}</div></article>`).join('')}</div>
  <section class="panel"><div class="heading"><h2>${icon('grid')}每日积分</h2>${edit?btn('cats','分类设置','settings','outline'):''}</div>
  <div class="scroll"><table><thead><tr><th rowspan="2">日期</th>${rows.map((m,i)=>`<th class="group theme${i%2}" colspan="${m.cs.length+1}"><i></i>${esc(m.name)}</th>`).join('')}</tr>
  <tr>${rows.map(m=>m.cs.map(c=>`<th><span style="color:${({晨读:'#ee9a1f',育苗:'#41aa77',体育:'#ef8745',读书:'#548ceb',练字:'#9b77dc',睡眠:'#697add'})[c.name]||'#ed991c'}">${icon(c.name)}</span>${esc(c.name)}</th>`).join('')+'<th class="sub">小计</th>').join('')}</tr></thead>
@@ -700,6 +763,7 @@ async function load(){
  try{await api();render()}catch(e){toast(e.message)}
 }
 window.onfocus=()=>{if(S&&!dlg.open&&!S.locked&&!busy)load()}
+watchExpiry()
 load()
 window.addEventListener('hashchange',()=>{
  page=location.hash==='#rules'?3:0
