@@ -13,10 +13,17 @@ main{padding:22px 20px 40px}.toolbar,.actions,.keys{display:flex;gap:8px;flex-wr
 button{border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 13px;font-weight:650}button:hover:not(:disabled){border-color:#50896d}.primary,button[aria-current=true]{background:var(--green);border-color:var(--green);color:#fff}.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px}.question-list{display:grid;gap:8px}.question-list button{text-align:left}.question-list small{display:block;font-weight:500;margin-top:3px}.question-list h2{margin:0;font-size:17px}
 .play{--board-width:456px}h2{margin:0 0 7px;font-size:23px}p{line-height:1.55}.muted{color:var(--muted)}#rule{margin:4px 0 15px}.board{display:grid;width:100%;max-width:var(--board-width);aspect-ratio:1;border:2px solid #324d43;overflow:hidden;touch-action:manipulation}.cell{border:0;border-radius:0;border-right:1px solid #aab9af;border-bottom:1px solid #aab9af;padding:0;min-width:0;min-height:0;position:relative;background:var(--region);font-weight:700;font-size:clamp(16px,4.5vw,29px);line-height:1;color:#215e98}.cell:hover:not(:disabled){border-color:#aab9af}.cell.given{color:#20342f;font-weight:850}.cell.right,.cell.right:hover:not(:disabled){border-right:2px solid #324d43}.cell.bottom,.cell.bottom:hover:not(:disabled){border-bottom:2px solid #324d43}.cell.edge-right{border-right:0}.cell.edge-bottom{border-bottom:0}.cell[aria-pressed=true]{box-shadow:inset 0 0 0 3px #327951;z-index:1}.cell:focus-visible{outline-offset:-4px;z-index:2}.cell.wrong{background:#fbe5e0;color:#a03526}.cell.empty{background:#fff1d0}.keys,.actions{margin-top:12px}.keys button{min-width:37px;padding:8px 10px}.actions{margin-top:18px}#result{margin:0 0 16px;background:#e8f2e7;border:1px solid #c9dfc8;padding:14px 18px;border-radius:13px}#result p{margin:3px 0}.history{margin-top:16px}.history summary{font-weight:750;cursor:pointer}.history ul{list-style:none;margin:12px 0 0;padding:0}.history li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}#storage-alert{color:#a23724}.help{font-size:13px;margin:10px 0 0}.start{min-height:230px;display:grid;align-content:center;justify-items:start}.start p{margin:0 0 16px}
 @media(max-width:650px){header{padding:25px 16px}main{padding:15px 10px 30px}.layout{grid-template-columns:1fr;gap:10px}.panel{padding:12px}.question-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.question-list h2{grid-column:1/-1}.question-list button{font-size:12px;padding:6px 2px;text-align:center}.question-list small{font-size:10px}.toolbar button{padding:7px 8px;font-size:13px}}
+.home-link{float:right;color:white;border:1px solid #93b4a7;border-radius:10px;padding:10px 12px;text-decoration:none;font-weight:600;font-size:15px}
+.home-link:hover,.home-link:focus-visible{background:#fff;color:var(--green)}
+header p{clear:both}
 </style>
 </head>
 <body>
-<header><div><h1>数独练习场</h1><p>30 分钟 · 5 道题 · 满分 100 分</p></div></header>
+<header><div>
+  <a class="home-link" href="https://allybaby.github.io/">返回首页</a>
+  <h1>数独练习场</h1>
+  <p>30 分钟 · 5 道题 · 满分 100 分</p>
+</div></header>
 <main>
   <div class="group-picker" role="group" aria-label="选择练习组别">
     <strong>练习组别</strong><div class="toolbar" id="groups"></div>
