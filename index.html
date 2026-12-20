@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#212d43;background:radial-gradient(#e9e5d9 .9px,transparent 1px) 0 0/19px 19px,#fffdf5;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-header,main{width:min(1100px,90%);margin:auto}
+header,main{width:min(1240px,90%);margin:auto}
 header,header b,time,footer{display:flex;align-items:center}
 header{justify-content:space-between;padding:30px 0}
 header b{font:900 25px "Arial Rounded MT Bold",sans-serif;letter-spacing:-1px;gap:9px}
@@ -17,17 +17,17 @@ h1{text-align:center;font-size:clamp(40px,5vw,60px);margin:clamp(30px,7vh,100px)
 h1 span{position:relative;white-space:nowrap}
 h1 svg{position:absolute;width:145%;left:-23%;top:0;height:115%;z-index:-1}
 main>p{text-align:center;font-size:17px;color:#586175;margin:0 0 44px;letter-spacing:1px}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;padding-bottom:70px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;padding-bottom:70px}
 a{color:inherit;text-decoration:none;border:2.5px solid;border-radius:25px;background:#fff;box-shadow:4px 5px;overflow:hidden;transition:transform .18s,box-shadow .18s}
 a:hover,a:focus-visible{transform:translateY(-6px);box-shadow:5px 10px}
 a:active{transform:translate(3px,4px);box-shadow:1px 1px}
 .art{display:block;background:var(--bg);width:100%;border-bottom:2.5px solid;stroke-width:3.5}
 section{padding:24px 25px 20px}
-h2{margin:0;font-size:26px}
+h2{margin:0;font-size:24px}
 section p{color:#535f71;font-size:15px;margin:8px 0 23px;line-height:1.6}
 footer{justify-content:space-between;font-size:16px;font-weight:bold}
 footer svg{border:2px solid;border-radius:50%;background:var(--accent);width:40px;padding:8px;stroke-width:2.5}
-@media(max-width:960px){nav{gap:16px}section{padding:18px 14px}section p{font-size:14px}h2{font-size:22px}}
+@media(max-width:1080px){nav{grid-template-columns:repeat(2,1fr);gap:20px}section{padding:18px 14px}section p{font-size:14px}h2{font-size:22px}}
 @media(max-width:800px){nav{grid-template-columns:1fr;gap:22px;max-width:510px;margin:auto}header{padding:20px 0}header b{font-size:20px}time{font-size:12px}main>p{margin-bottom:28px;font-size:15px}a{display:flex;align-items:stretch;border-radius:19px}.art{width:36%;height:auto;border:0;border-right:2px solid}section{flex:1}section p{margin:5px 0 12px}footer{font-size:14px}footer svg{width:30px;padding:5px}h2{font-size:20px}}
 @media(max-width:370px){time svg{display:none}section{padding:14px 10px}}
 @media(prefers-reduced-motion:reduce){a{transition:none}}
@@ -94,6 +94,21 @@ footer svg{border:2px solid;border-radius:50%;background:var(--accent);width:40p
 <path d="M-13 19H13V92L0 119-13 92Z" fill="#ffcf48"/><path d="M-13 92L0 119 13 92Z" fill="#fff3d0"/><path d="M-5 109H5L0 119Z" fill="currentColor"/><path d="M-4 28V83" stroke="white" stroke-width="4"/>
 </g></svg>
 <section><h2>数独练习场</h2><p>30 分钟挑战 5 道数独题</p><footer>开始练习<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></footer></section>
+</a>
+<a href="/jifen/" style="--bg:#ffe0dd;--accent:#ffac9d">
+<svg class="art" viewBox="0 0 340 224" aria-hidden="true">
+<ellipse cx="170" cy="194" rx="99" ry="8" fill="#f4b9b2" stroke="none"/>
+<use href="#spark" x="63" y="82"/><use href="#spark" x="271" y="50"/>
+<g transform="rotate(7 170 110)">
+<rect x="97" y="36" width="149" height="154" rx="16" fill="#ff8e82"/>
+<rect x="90" y="30" width="149" height="154" rx="16" fill="#fffdf6"/>
+<path d="M124 22v19m39-19v19m39-19v19" stroke-width="9"/>
+<path d="M121 85l9 8 13-18m-22 44 9 8 13-18m-22 44 9 8 13-18" stroke="#3a9e86" stroke-width="7"/>
+<path d="M160 85h50m-50 34h35m-35 34h38" stroke-width="5"/>
+</g>
+<g transform="translate(226 131) rotate(-10)"><path fill="#ffda54" d="M-8-38Q0-50 8-38L17-20 36-17Q50-14 40-3L26 11 29 31Q30 44 18 38L0 29-18 38Q-31 44-29 31L-26 11-40-3Q-49-14-36-17L-17-20Z"/><path d="M-11-5v5m22-5v5m-18 9q7 8 14 0"/></g>
+</svg>
+<section><h2>家庭积分簿</h2><p>记录每日积分，查看每周成长</p><footer>查看积分<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></footer></section>
 </a>
 </nav>
 </main>
