@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>学习小站 · AllyBaby</title>
+<script defer src="/stats.js" data-page="home"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#212d43;background:radial-gradient(#e9e5d9 .9px,transparent 1px) 0 0/19px 19px,#fffdf5;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
@@ -112,6 +114,7 @@ footer svg{border:2px solid;border-radius:50%;background:var(--accent);width:40p
 </a>
 </nav>
 </main>
+<div style="text-align:center;padding:16px;color:#586576;font-size:14px">本站按浏览器统计访问量，数独另统计组别、得分与用时。<a href="/admin/">管理统计</a></div>
 <script>
 const date = document.querySelector('time');
 date.append(new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'}));
