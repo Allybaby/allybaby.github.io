@@ -539,7 +539,7 @@
     <div class="cfg-error" id="cfgError"></div>
     <div class="cfg-btns">
       <button type="submit" class="cfg-btn primary">保存并应用</button>
-      <button type="button" class="cfg-btn ghost" id="cfgReset">恢复默认</button>
+      <button type="button" class="cfg-btn ghost" id="cfgReset">清空设置</button>
     </div>
   </form>
 </div>
@@ -553,7 +553,7 @@
 
 /* ---------- 1. 配置读写（表单 + localStorage） ---------- */
 const LOGIN_CODE = "5302"; // 第一个界面四位数字编码（固定）
-const DEFAULT_CONFIG = { verify:"5678", name:"赵仍歌" };
+const DEFAULT_CONFIG = { verify:"", name:"" };
 const STORAGE_KEY = "sudoku_login_config_v1";
 let CONFIG = { ...DEFAULT_CONFIG };
 
@@ -564,13 +564,17 @@ function showToast(text){
   showToast._t = setTimeout(()=>t.classList.remove("show"), 2400);
 }
 
+function configured(cfg){
+  return typeof cfg?.name === "string" && cfg.name.trim() !== "" && /^\d{4}$/.test(cfg.verify);
+}
+
 /** 从 localStorage 读取已保存配置，失败则用默认值 */
 function loadConfig(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
     if(raw){
       const obj = JSON.parse(raw);
-      if(obj && /^\d{4}$/.test(obj.verify) && obj.name){
+      if(configured(obj)){
         return { verify:obj.verify, name:obj.name };
       }
     }
@@ -590,15 +594,19 @@ function fillConfigForm(){
   $("cfgError").textContent = "";
 }
 
-/** 应用新配置：保存、重建随机列表、重置到第 1 步 */
+/** 应用新配置：保存并重建列表，已输入正确编码时继续 */
 function applyConfig(cfg){
   CONFIG = cfg;
   saveConfig(cfg);
   buildGroups();
   buildSchoolList();
   buildNameList();
+  if(configured(cfg) && $("screen-code").classList.contains("active") && readFourBoxes(codeBoxes) === LOGIN_CODE){
+    showScreen("screen-group");
+    return;
+  }
   resetToStart();
-  showToast("设置已生效");
+  showToast(configured(cfg) ? "设置已生效" : "设置已清空");
 }
 
 /** 启动时加载配置 */
@@ -741,7 +749,7 @@ function buildNameList(){
     set.add(s+a+b);
   }
   const list = Array.from(set);
-  if(!list.includes(CONFIG.name)) list.push(CONFIG.name);
+  if(CONFIG.name && !list.includes(CONFIG.name)) list.push(CONFIG.name);
   NAME_LIST = shuffle(list);
 }
 
@@ -776,11 +784,19 @@ $("codeStart").addEventListener("click", ()=>{
     msg.textContent = "编码不正确，请重新输入";
     msg.style.color = "var(--danger)";
     shake(codeBoxes);
-    setTimeout(()=>{ clearCodeBoxes(); codeBoxes[0].focus(); }, 480);
+    clearCodeBoxes(); codeBoxes[0].focus();
     return;
   }
-  msg.textContent = "编码正确，欢迎参加！"; msg.style.color = "#c9ffe1";
-  setTimeout(()=>showScreen("screen-group"), 320);
+  if(!configured(CONFIG)){
+    fillConfigForm();
+    msg.textContent = "请先进行参数设置";
+    msg.style.color = "#ffe185";
+    $("cfgError").textContent = "请先设置校验码和姓名，保存后自动进入下一页。";
+    $("cfgPanel").classList.add("show");
+    $("cfgVerify").focus();
+    return;
+  }
+  showScreen("screen-group");
 });
 function shake(boxes){
   boxes[0].closest(".code-boxes, .modal")?.classList.add("shake");
