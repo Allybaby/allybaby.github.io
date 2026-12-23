@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>趣味比拼 · 奔跑吧·少年 2027年全国数独活动</title>
+<style>
+  /* ===================== 全局与主题变量 ===================== */
+  :root{
+    --blue-deep:#1b4fa8;
+    --blue-mid:#2f74d8;
+    --blue-light:#4aa3f5;
+    --cyan:#7cecff;
+    --cyan-soft:#a9f3ff;
+    --panel-bg:rgba(31,96,196,.78);
+    --tag-bg:linear-gradient(180deg,#4a97f2 0%,#2f74d8 100%);
+    --tag-border:rgba(160,225,255,.75);
+    --pink-a:#f061c6;
+    --pink-b:#d943b0;
+    --orange-a:#ffb347;
+    --orange-b:#ff7a18;
+    --white:#ffffff;
+    --text-soft:#dbeaff;
+    --danger:#ffe08a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+    color:var(--white);
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 0%,rgba(120,210,255,.45),transparent 70%),
+      radial-gradient(ellipse 40% 40% at 85% 75%,rgba(30,90,190,.55),transparent 70%),
+      linear-gradient(160deg,#3a8ce8 0%,#2a6ad0 45%,#1c4fa8 100%);
+  }
+  /* 科技感背景装饰 */
+  .bg-deco{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+  .bg-deco .planet{
+    position:absolute;border-radius:50%;
+    border:8px solid rgba(180,235,255,.13);
+    box-shadow:inset 0 0 40px rgba(150,220,255,.12),0 0 0 18px rgba(150,220,255,.05);
+  }
+  .bg-deco .p1{width:260px;height:260px;left:-90px;top:120px;}
+  .bg-deco .p2{width:190px;height:190px;right:80px;top:90px;}
+  .bg-deco .grid{
+    position:absolute;left:0;right:0;top:0;height:100%;
+    background-image:
+      linear-gradient(rgba(180,230,255,.06) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(180,230,255,.06) 1px,transparent 1px);
+    background-size:60px 60px;
+    mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);
+  }
+  .bg-deco .ring{
+    position:absolute;width:520px;height:520px;border-radius:50%;
+    border:2px solid rgba(160,225,255,.08);right:-180px;bottom:-160px;
+  }
+  .stars{position:absolute;inset:0;
+    background-image:radial-gradient(2px 2px at 20% 30%,rgba(255,255,255,.5),transparent),
+      radial-gradient(2px 2px at 70% 20%,rgba(255,255,255,.45),transparent),
+      radial-gradient(3px 3px at 40% 70%,rgba(255,255,255,.3),transparent),
+      radial-gradient(2px 2px at 85% 60%,rgba(255,255,255,.4),transparent);
+  }
+  /* 顶部青色/黄色装饰光带 */
+  .top-rail{position:fixed;top:0;left:0;right:0;height:8px;z-index:5;
+    background:linear-gradient(90deg,transparent 4%,var(--cyan) 10%,var(--cyan) 42%,#ffe27a 45%,#ffe27a 55%,var(--cyan) 58%,var(--cyan) 90%,transparent 96%);
+    opacity:.9;
+  }
+  .frame-line{position:fixed;top:8px;left:0;right:0;height:2px;z-index:5;
+    background:linear-gradient(90deg,transparent,rgba(124,236,255,.8) 8%,rgba(124,236,255,.8) 92%,transparent);
+  }
+
+  /* ===================== 顶部栏 ===================== */
+  .topbar{
+    position:relative;z-index:6;height:56px;display:flex;align-items:center;
+    justify-content:space-between;padding:0 22px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:800;letter-spacing:1px;}
+  .brand .logo{
+    width:30px;height:30px;border-radius:9px;background:#fff;color:var(--blue-mid);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;
+    box-shadow:0 3px 10px rgba(0,0,0,.18);
+  }
+  .topbar-title{font-size:17px;font-weight:700;letter-spacing:.5px;text-shadow:0 2px 8px rgba(0,40,110,.5);}
+  .top-actions{display:flex;gap:10px;}
+  .icon-btn{
+    width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);
+    background:rgba(255,255,255,.16);color:#fff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-size:15px;
+    transition:.2s;position:relative;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.32);transform:translateY(-1px);}
+  .icon-btn::after{
+    content:attr(data-tip);position:absolute;top:40px;right:0;white-space:nowrap;
+    font-size:11px;background:rgba(15,45,105,.92);padding:3px 8px;border-radius:6px;
+    opacity:0;pointer-events:none;transition:.2s;
+  }
+  .icon-btn:hover::after{opacity:1;}
+
+  /* ===================== 界面容器 ===================== */
+  .stage{position:relative;z-index:2;height:calc(100% - 56px);}
+  .screen{
+    position:absolute;inset:0;display:none;flex-direction:column;
+    animation:fadeIn .35s ease;
+  }
+  .screen.active{display:flex;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  @keyframes shake{10%,90%{transform:translateX(-6px);}20%,80%{transform:translateX(6px);}30%,50%,70%{transform:translateX(-10px);}40%,60%{transform:translateX(10px);}}
+  .shake{animation:shake .45s;}
+
+  /* ---------- 界面1：四位数字编码 ---------- */
+  .screen-code{align-items:center;justify-content:center;gap:0;}
+  .hero-title{
+    font-size:76px;font-weight:900;letter-spacing:6px;line-height:1.1;
+    color:#fff;position:relative;
+    text-shadow:
+      0 3px 0 #2a7ae6,0 6px 0 #1d5bb8,0 10px 18px rgba(0,30,90,.55),
+      0 0 22px rgba(160,235,255,.8);
+    -webkit-text-stroke:2px #eaf9ff;
+  }
+  .hero-title .deco{font-size:28px;color:var(--cyan);vertical-align:middle;-webkit-text-stroke:0;text-shadow:0 0 12px var(--cyan);margin:0 14px;}
+  .hero-sub{margin-top:16px;font-size:20px;font-weight:600;color:#eaf5ff;letter-spacing:1px;text-shadow:0 2px 8px rgba(0,40,110,.5);}
+  .code-boxes{display:flex;gap:22px;margin-top:52px;}
+  .code-box{
+    width:78px;height:86px;border-radius:14px;border:2.5px solid var(--cyan);
+    background:linear-gradient(180deg,rgba(90,175,245,.55),rgba(42,120,215,.55));
+    box-shadow:inset 0 0 18px rgba(124,236,255,.25),0 6px 18px rgba(0,30,90,.35),0 0 14px rgba(124,236,255,.35);
+    text-align:center;font-size:44px;font-weight:800;color:#fff;outline:none;
+    caret-color:var(--cyan);transition:.18s;
+  }
+  .code-box:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(124,236,255,.55),0 0 22px rgba(124,236,255,.7);transform:translateY(-3px);}
+  .msg{height:30px;margin-top:22px;font-size:16px;font-weight:700;color:var(--danger);text-shadow:0 1px 6px rgba(0,0,0,.4);}
+  .btn-orange{
+    border:none;cursor:pointer;color:#fff;font-weight:800;font-size:21px;letter-spacing:3px;
+    padding:14px 58px;border-radius:30px;
+    background:linear-gradient(180deg,var(--orange-a),var(--orange-b));
+    box-shadow:0 6px 0 #d65a0c,0 10px 24px rgba(0,0,0,.3),inset 0 2px 3px rgba(255,255,255,.6);
+    transition:.15s;margin-top:12px;
+  }
+  .btn-orange:hover{filter:brightness(1.06);transform:translateY(-2px);}
+  .btn-orange:active{transform:translateY(3px);box-shadow:0 2px 0 #d65a0c,0 4px 10px rgba(0,0,0,.3);}
+
+  /* ---------- 界面2：组别选择 ---------- */
+  .screen-group{align-items:center;justify-content:center;}
+  .group-cards{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;}
+  .group-card{
+    width:152px;height:196px;border-radius:18px;cursor:pointer;position:relative;overflow:hidden;
+    border:2.5px solid rgba(255,255,255,.9);
+    background:linear-gradient(160deg,#f77ad4 0%,#e34fb9 55%,#c93aa4 100%);
+    box-shadow:0 10px 26px rgba(80,10,80,.4),inset 0 2px 6px rgba(255,255,255,.5);
+    padding:18px 14px;transition:.2s;
+    display:flex;flex-direction:column;
+  }
+  .group-card:hover{transform:translateY(-10px) scale(1.03);box-shadow:0 18px 34px rgba(80,10,80,.55),0 0 22px rgba(255,160,235,.8);}
+  .group-card .g-name{font-size:27px;font-weight:900;text-shadow:0 2px 6px rgba(120,20,100,.45);}
+  .group-card .g-desc{font-size:12px;margin-top:6px;color:#fff5fc;opacity:.95;}
+  .group-card .mini-sudoku{
+    position:absolute;right:8px;bottom:8px;width:74px;height:74px;border-radius:8px;
+    background:rgba(255,255,255,.28);display:grid;grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);transform:rotate(-10deg);padding:3px;gap:1px;
+    box-shadow:0 4px 10px rgba(120,20,100,.25);
+  }
+  .group-card .mini-sudoku span{
+    background:rgba(255,255,255,.5);border-radius:3px;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:800;color:#a82b86;
+  }
+  .group-card .mini-sudoku span.e{background:rgba(255,255,255,.18);}
+
+  /* ---------- 通用选择界面（学校 / 姓名） ---------- */
+  .picker{padding:24px 40px 26px;overflow-y:auto;}
+  .picker::-webkit-scrollbar{width:8px;}
+  .picker::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:4px;}
+  .sec-title{font-size:20px;font-weight:800;margin:0 0 14px;display:flex;align-items:center;gap:8px;}
+  .sec-title::before{content:"";width:4px;height:20px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);}
+  .chosen-group{
+    display:inline-block;background:#fff;color:var(--blue-mid);font-weight:800;font-size:15px;
+    padding:8px 22px;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.2);margin-bottom:24px;
+  }
+  .search-row{display:flex;gap:14px;margin-bottom:20px;}
+  .search-input{
+    flex:1;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.5);
+    background:#fff;color:#234; padding:0 16px;font-size:15px;outline:none;
+  }
+  .search-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(124,236,255,.45);}
+  .btn-search{
+    width:104px;height:44px;border-radius:10px;cursor:pointer;border:2px solid rgba(255,255,255,.85);
+    color:#fff;font-weight:800;font-size:16px;
+    background:linear-gradient(180deg,#56a9ff,#2b6fd6);
+    box-shadow:0 4px 12px rgba(0,30,90,.35);transition:.15s;
+  }
+  .btn-search:hover{filter:brightness(1.1);transform:translateY(-1px);}
+  .tag-grid{display:flex;flex-wrap:wrap;gap:11px;}
+  .tag{
+    padding:9px 14px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600;
+    border:1.5px solid var(--tag-border);background:var(--tag-bg);color:#fff;
+    box-shadow:0 3px 8px rgba(0,30,90,.22);transition:.15s;white-space:nowrap;
+    user-select:none;
+  }
+  .tag:hover{background:linear-gradient(180deg,#6bb8ff,#3c86e8);transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,30,90,.35);}
+  .tag.selected{background:linear-gradient(180deg,#ffd38a,#ff9d3b);border-color:#fff;color:#5a2b00;box-shadow:0 0 0 2px rgba(255,220,150,.8);}
+  .empty-tip{color:var(--danger);font-size:15px;font-weight:700;padding:12px 4px;display:none;}
+
+  /* ---------- 界面5：确认弹窗 ---------- */
+  .modal-mask{
+    position:absolute;inset:0;background:rgba(12,38,96,.58);z-index:20;
+    display:none;align-items:center;justify-content:center;
+  }
+  .modal-mask.show{display:flex;animation:fadeIn .2s;}
+  .modal{
+    width:400px;border-radius:20px;position:relative;
+    background:linear-gradient(180deg,#3f8ae8,#2a6ad0);
+    border:3px solid var(--cyan);
+    box-shadow:0 0 0 6px rgba(124,236,255,.25),0 20px 50px rgba(0,20,70,.6);
+    padding:0 0 24px;text-align:center;
+  }
+  .modal-head{
+    background:linear-gradient(180deg,#5ca6ff,#3a82e6);
+    border:2px solid var(--cyan);border-radius:14px;
+    margin:-18px 22px 0;padding:14px;font-size:19px;font-weight:800;
+    box-shadow:0 6px 16px rgba(0,30,90,.4);
+  }
+  .modal-name{font-size:34px;font-weight:900;margin:34px 0 20px;text-shadow:0 2px 10px rgba(0,30,90,.5);}
+  .modal-verify-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;}
+  .modal-verify-row label{font-size:16px;font-weight:700;}
+  .verify-input{
+    width:180px;height:40px;border-radius:8px;border:none;background:#fff;color:#234;
+    font-size:22px;font-weight:700;letter-spacing:4px;text-align:center;outline:none;padding:0 8px;
+  }
+  .verify-input:focus{box-shadow:0 0 0 3px rgba(124,236,255,.8);}
+  .modal-msg{height:26px;font-size:14px;font-weight:700;color:var(--danger);margin-top:6px;}
+  .modal-btns{display:flex;gap:16px;justify-content:center;margin-top:6px;}
+  .btn-blue{
+    border:2px solid rgba(255,255,255,.85);cursor:pointer;color:#fff;font-weight:800;font-size:16px;
+    padding:10px 34px;border-radius:22px;
+    background:linear-gradient(180deg,#63b0ff,#2f74d8);
+    box-shadow:0 4px 0 #1c54ad,0 6px 14px rgba(0,0,0,.25);transition:.15s;
+  }
+  .btn-blue:active{transform:translateY(2px);box-shadow:0 2px 0 #1c54ad;}
+  .btn-orange-sm{
+    border:2px solid #fff;cursor:pointer;color:#fff;font-weight:800;font-size:16px;
+    padding:10px 40px;border-radius:22px;
+    background:linear-gradient(180deg,var(--orange-a),var(--orange-b));
+    box-shadow:0 4px 0 #d65a0c,0 6px 14px rgba(0,0,0,.25);transition:.15s;
+  }
+  .btn-orange-sm:active{transform:translateY(2px);box-shadow:0 2px 0 #d65a0c;}
+
+  /* ---------- 数独习题界面 ---------- */
+  .sudoku-screen{padding:18px 30px 24px;align-items:center;gap:14px;}
+  .sd-header{width:100%;max-width:960px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  .sd-user{font-size:15px;font-weight:700;background:rgba(255,255,255,.16);padding:8px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.35);}
+  .sd-title{font-size:22px;font-weight:900;letter-spacing:2px;text-shadow:0 2px 8px rgba(0,30,90,.5);}
+  .sd-body{display:flex;gap:26px;align-items:flex-start;justify-content:center;flex-wrap:wrap;}
+  .sudoku-board{
+    display:grid;grid-template-columns:repeat(var(--n,9),1fr);grid-template-rows:repeat(var(--n,9),1fr);
+    width:min(58vh,486px);height:min(58vh,486px);
+    background:#fff;border:4px solid #1c56b8;border-radius:10px;overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,30,90,.45);
+  }
+  .cell{
+    display:flex;align-items:center;justify-content:center;
+    font-size:var(--cell-font,24px);font-weight:700;cursor:pointer;color:#1d5bb8;
+    border-right:1px solid #c7dcf7;border-bottom:1px solid #c7dcf7;
+    background:#fff;transition:background .1s;user-select:none;
+  }
+  .cell.br{border-right:3px solid #1c56b8;}
+  .cell.bb{border-bottom:3px solid #1c56b8;}
+  .cell.given{color:#123c86;font-weight:900;background:#eef5ff;}
+  .cell.peer{background:#dcecff;}
+  .cell.sel{background:#ffe08a !important;box-shadow:inset 0 0 0 2px #ff9d3b;}
+  .cell.wrong{color:#e53935 !important;background:#ffe3e3 !important;}
+  .cell.ok{color:#2e9e5b !important;}
+  .sd-panel{display:flex;flex-direction:column;gap:14px;width:210px;}
+  .num-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .num-key{
+    height:48px;border-radius:10px;border:1.5px solid rgba(255,255,255,.75);cursor:pointer;
+    background:linear-gradient(180deg,#5aa9ff,#2f74d8);color:#fff;font-size:22px;font-weight:800;
+    box-shadow:0 3px 8px rgba(0,30,90,.3);transition:.12s;
+  }
+  .num-key:hover{filter:brightness(1.12);transform:translateY(-1px);}
+  .num-key.fn{background:linear-gradient(180deg,#ffc26b,#ff8b2e);font-size:14px;}
+  .sd-ctl{display:flex;flex-direction:column;gap:8px;}
+  .sd-btn{
+    padding:10px;border-radius:10px;border:1.5px solid rgba(255,255,255,.7);cursor:pointer;
+    background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px;transition:.15s;
+  }
+  .sd-btn:hover{background:rgba(255,255,255,.32);}
+  .sd-status{font-size:14px;font-weight:700;color:var(--danger);min-height:22px;text-align:center;}
+
+  /* ---------- 计分闯关：题目信息条 / 得分 / 进度 ---------- */
+  .sd-score{font-size:15px;font-weight:900;color:#ffe066;background:rgba(255,180,40,.22);
+    padding:8px 18px;border-radius:20px;border:1.5px solid #ffd166;}
+  .sd-questbar{width:100%;max-width:960px;display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:10px;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.35);
+    border-radius:14px;padding:10px 18px;}
+  .sd-quest-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .sd-qno{font-size:16px;font-weight:900;color:#fff;background:linear-gradient(180deg,#63b0ff,#2f74d8);
+    padding:5px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.7);}
+  .sd-level{font-size:13px;font-weight:800;padding:4px 12px;border-radius:14px;color:#5a2b00;}
+  .sd-level.lv-base{background:linear-gradient(180deg,#b9f0c9,#7fdba0);}
+  .sd-level.lv-up{background:linear-gradient(180deg,#ffd38a,#ff9d3b);}
+  .sd-level.lv-top{background:linear-gradient(180deg,#ff9ea8,#ff5e73);color:#fff;}
+  .sd-qname{font-size:16px;font-weight:800;color:#fff;}
+  .sd-qpoints{font-size:15px;font-weight:900;color:#ffe066;}
+  .sd-progress{display:flex;gap:6px;align-items:center;}
+  .sd-dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:800;border:1.5px solid rgba(255,255,255,.55);color:#dbeaff;background:rgba(255,255,255,.12);}
+  .sd-dot.done{background:linear-gradient(180deg,#b9f0c9,#5fcf8c);color:#0b4d2b;border-color:#fff;}
+  .sd-dot.cur{background:linear-gradient(180deg,#ffd38a,#ff9d3b);color:#5a2b00;border-color:#fff;
+    box-shadow:0 0 0 2px rgba(255,220,150,.7);}
+  /* 题目完成 / 成绩弹窗 */
+  .score-mask{position:absolute;inset:0;background:rgba(12,38,96,.62);z-index:25;
+    display:none;align-items:center;justify-content:center;}
+  .score-mask.show{display:flex;animation:fadeIn .2s;}
+  .score-card{width:420px;border-radius:20px;text-align:center;padding:0 0 26px;
+    background:linear-gradient(180deg,#3f8ae8,#2a6ad0);border:3px solid var(--cyan);
+    box-shadow:0 0 0 6px rgba(124,236,255,.25),0 20px 50px rgba(0,20,70,.6);}
+  .score-head{background:linear-gradient(180deg,#5ca6ff,#3a82e6);border:2px solid var(--cyan);
+    border-radius:14px;margin:-18px 22px 0;padding:14px;font-size:20px;font-weight:900;color:#fff;
+    box-shadow:0 6px 16px rgba(0,30,90,.4);}
+  .score-big{font-size:56px;font-weight:900;color:#ffe066;margin:18px 0 4px;text-shadow:0 3px 12px rgba(0,30,90,.5);}
+  .score-sub{font-size:16px;font-weight:700;color:#eaf4ff;margin-bottom:6px;}
+  .score-total{font-size:18px;font-weight:900;color:#fff;margin:14px 0 18px;}
+  .score-total b{color:#ffe066;font-size:24px;}
+  .score-btns{display:flex;gap:14px;justify-content:center;}
+
+  /* ---------- 成功界面（登录通过后只显示成功，不再显示数独题） ---------- */
+  .success-screen{align-items:center;justify-content:center;gap:20px;text-align:center;}
+  .success-emoji{font-size:110px;line-height:1;filter:drop-shadow(0 8px 20px rgba(0,30,90,.4));}
+  .success-word{font-size:80px;font-weight:900;letter-spacing:14px;color:#ffe066;
+    text-shadow:0 6px 24px rgba(0,30,90,.55),0 0 40px rgba(255,224,102,.5);}
+  .success-user{font-size:18px;font-weight:700;color:#eaf4ff;background:rgba(255,255,255,.16);
+    padding:10px 24px;border-radius:22px;border:1px solid rgba(255,255,255,.35);}
+
+  /* ===================== 设置表单 / 提示 ===================== */
+  .cfg-panel{
+    position:fixed;right:16px;top:62px;z-index:40;width:320px;display:none;
+    background:rgba(14,48,118,.97);border:2px solid var(--cyan);border-radius:14px;
+    padding:18px;box-shadow:0 12px 30px rgba(0,20,70,.55);font-size:13px;
+  }
+  .cfg-panel.show{display:block;}
+  .cfg-panel h4{font-size:16px;margin-bottom:14px;color:var(--cyan);display:flex;align-items:center;gap:6px;}
+  .cfg-field{margin-bottom:12px;}
+  .cfg-field label{display:block;font-size:12px;font-weight:700;color:#d9ecff;margin-bottom:5px;}
+  .cfg-field input{
+    width:100%;height:36px;border-radius:8px;border:1.5px solid rgba(160,225,255,.6);
+    background:#fff;color:#234;padding:0 11px;font-size:14px;outline:none;
+  }
+  .cfg-field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(124,236,255,.4);}
+  .cfg-hint{font-size:11px;color:#a9cffb;margin:2px 0 12px;line-height:1.5;}
+  .cfg-error{font-size:12px;font-weight:700;color:var(--danger);min-height:18px;margin-bottom:8px;}
+  .cfg-btns{display:flex;gap:10px;}
+  .cfg-btn{
+    flex:1;padding:9px;border-radius:8px;border:1.5px solid var(--cyan);cursor:pointer;
+    color:#fff;font-weight:800;font-size:13px;transition:.15s;
+  }
+  .cfg-btn.primary{background:linear-gradient(180deg,#ffb347,#ff7a18);border-color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);}
+  .cfg-btn.primary:hover{filter:brightness(1.07);}
+  .cfg-btn.ghost{background:rgba(255,255,255,.14);}
+  .cfg-btn.ghost:hover{background:rgba(255,255,255,.28);}
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:rgba(14,48,118,.95);border:1.5px solid var(--cyan);color:#fff;
+    padding:10px 22px;border-radius:24px;font-size:14px;font-weight:700;z-index:60;
+    opacity:0;pointer-events:none;transition:.25s;box-shadow:0 8px 22px rgba(0,20,70,.45);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .screen-code{overflow:auto;padding:16px 10px;justify-content:flex-start}
+  .screen-code>*{flex-shrink:0}
+  .screen-code .hero-title{margin-top:auto;font-size:clamp(30px,7vh,68px)}
+  .screen-code .hero-sub{text-align:center;font-size:clamp(14px,2.3vh,20px)}
+  .instructions{width:min(94%,600px);background:#103978bf;color:white;border:1px solid #84eaff80;border-radius:16px;padding:12px 20px;margin:18px auto 0;line-height:1.7;text-align:left}
+  .instructions strong{color:#93f6ff}
+  .instructions b{color:#ffe185;letter-spacing:3px;font-size:21px}
+  .screen-code .code-boxes{margin-top:18px;gap:min(3vw,22px)}
+  .screen-code .code-box{width:min(17vw,78px);height:clamp(50px,10vh,86px)}
+  #codeStart{margin-bottom:auto}
+  @media(max-height:520px){.screen-code .hero-sub{display:none}.instructions{margin-top:10px;padding:6px 14px;font-size:14px}.screen-code .msg{margin-top:8px}}
+</style>
+</head>
+<body>
+<div class="bg-deco">
+  <div class="grid"></div><div class="stars"></div>
+  <div class="planet p1"></div><div class="planet p2"></div><div class="ring"></div>
+</div>
+<div class="top-rail"></div><div class="frame-line"></div>
+
+<!-- 顶部栏 -->
+<div class="topbar">
+  <div class="brand"><div class="logo">盒</div><span>小盒</span></div>
+  <div class="topbar-title">“奔跑吧·少年” 2027年全国数独活动</div>
+  <div class="top-actions">
+    <button class="icon-btn" id="cfgBtn" aria-label="参数设置" data-tip="参数设置">⚙</button>
+    <button class="icon-btn" id="fullBtn" data-tip="全屏 / 退出全屏">⛶</button>
+  </div>
+</div>
+
+<div class="stage">
+
+  <!-- ===== 界面1：四位数字编码 ===== -->
+  <section class="screen screen-code active" id="screen-code">
+    <div class="hero-title"><span class="deco">✦</span>趣味比拼<span class="deco">✦</span></div>
+    <div class="hero-sub">“奔跑吧·少年” 2027年全国数独活动</div>
+    <section class="instructions" aria-label="使用规则">
+      <strong>使用规则 · 模拟登录</strong>
+      <div>① 先点右上角 ⚙「参数设置」，填写学生姓名和四位校验码，点击「保存并应用」。</div>
+      <div>② 首页四位数字编码默认为 <b>5302</b>，在下方依次输入后点「开始」。</div>
+      <div>③ 选择组别、学校和姓名，输入第一步设置的校验码，验证成功后进入数独练习。</div>
+    </section>
+    <div class="code-boxes" id="codeBoxes">
+      <input class="code-box" maxlength="1" inputmode="numeric" autocomplete="off">
+      <input class="code-box" maxlength="1" inputmode="numeric" autocomplete="off">
+      <input class="code-box" maxlength="1" inputmode="numeric" autocomplete="off">
+      <input class="code-box" maxlength="1" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="msg" id="codeMsg">请输入四位数字编码</div>
+    <button class="btn-orange" id="codeStart">开始</button>
+  </section>
+
+  <!-- ===== 界面2：选择组别 ===== -->
+  <section class="screen screen-group" id="screen-group">
+    <div class="group-cards" id="groupCards"></div>
+  </section>
+
+  <!-- ===== 界面3：选择学校 ===== -->
+  <section class="screen" id="screen-school">
+    <div class="picker">
+      <div class="sec-title">请选择组别</div>
+      <div class="chosen-group" id="chosenGroup">U8组</div>
+      <div class="sec-title">请选择学校</div>
+      <div class="search-row">
+        <input class="search-input" id="schoolSearch" placeholder="请输入学校名称搜索" autocomplete="off">
+        <button class="btn-search" id="schoolBtn">搜索</button>
+      </div>
+      <div class="empty-tip" id="schoolEmpty">未找到该学校，请重新输入关键字</div>
+      <div class="tag-grid" id="schoolTags"></div>
+    </div>
+  </section>
+
+  <!-- ===== 界面4：选择姓名 ===== -->
+  <section class="screen" id="screen-name">
+    <div class="picker">
+      <div class="sec-title">请选择参与者</div>
+      <div class="search-row">
+        <input class="search-input" id="nameSearch" placeholder="请输入参与者姓名进行搜索" autocomplete="off">
+        <button class="btn-search" id="nameBtn">搜索</button>
+      </div>
+      <div class="empty-tip" id="nameEmpty">未找到该姓名，请重新输入关键字</div>
+      <div class="tag-grid" id="nameTags"></div>
+    </div>
+  </section>
+
+  <!-- ===== 界面5：确认弹窗（浮在姓名界面之上） ===== -->
+  <div class="modal-mask" id="confirmMask">
+    <div class="modal">
+      <div class="modal-head">请确认参与者</div>
+      <div class="modal-name" id="modalName">李明轩</div>
+      <div class="modal-verify-row">
+        <label for="verifyInput">校验码：</label>
+        <input class="verify-input" id="verifyInput" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="">
+      </div>
+      <div class="modal-msg" id="verifyMsg">请输入四位校验码</div>
+      <div class="modal-btns">
+        <button class="btn-blue" id="verifyCancel">取消</button>
+        <button class="btn-orange-sm" id="verifyOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 数独习题界面（计分闯关） ===== -->
+  <section class="screen sudoku-screen" id="screen-sudoku">
+    <div class="sd-header">
+      <div class="sd-title">🏆 数独闯关</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div class="sd-score" id="sdScore">得分 0 / 100</div>
+        <div class="sd-user" id="sdUser">—</div>
+      </div>
+    </div>
+    <div class="sd-questbar">
+      <div class="sd-quest-left">
+        <span class="sd-qno" id="sdQNo">第 1 题 / 共 5 题</span>
+        <span class="sd-level lv-base" id="sdLevel">基础</span>
+        <span class="sd-qname" id="sdQName">标准四宫数独</span>
+        <span class="sd-qpoints" id="sdQPoints">+5 分</span>
+      </div>
+      <div class="sd-progress" id="sdProgress"></div>
+    </div>
+    <div class="sd-body">
+      <div class="sudoku-board" id="sudokuBoard"></div>
+      <div class="sd-panel">
+        <div class="num-pad" id="numPad"></div>
+        <div class="sd-ctl">
+          <button class="sd-btn" id="sdCheck">检查答案</button>
+          <button class="sd-btn" id="sdHint">提示一格</button>
+          <button class="sd-btn" id="sdNew">换一道题</button>
+          <button class="sd-btn" id="sdLogout">退出登录</button>
+        </div>
+        <div class="sd-status" id="sdStatus">点击格子，用键盘或数字键填入数字</div>
+      </div>
+    </div>
+    <!-- 题目完成 / 成绩弹窗 -->
+    <div class="score-mask" id="scoreMask">
+      <div class="score-card">
+        <div class="score-head" id="scoreHead">🎉 答对啦！</div>
+        <div class="score-big" id="scoreBig">+5 分</div>
+        <div class="score-sub" id="scoreSub">第 1 题 · 标准四宫数独</div>
+        <div class="score-total" id="scoreTotal">累计得分：<b>0</b> / 100</div>
+        <div class="score-btns">
+          <button class="btn-orange-sm" id="scoreNext">进入下一题</button>
+          <button class="btn-blue" id="scoreAgain" style="display:none;">再玩一次</button>
+          <button class="btn-blue" id="scoreLogout" style="display:none;">退出登录</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 成功界面（校验通过后只显示成功，不再显示数独题） ===== -->
+  <section class="screen success-screen" id="screen-success">
+    <div class="success-emoji">🎉</div>
+    <div class="success-word">成功</div>
+    <div class="success-user" id="successUser">—</div>
+  </section>
+
+</div>
+
+<!-- 设置表单（右上角 ⚙ 打开，可随时修改并即时生效） -->
+<div class="cfg-panel" id="cfgPanel">
+  <h4>⚙ 参数设置</h4>
+  <form id="cfgForm" autocomplete="off">
+    <div class="cfg-field">
+      <label for="cfgVerify">校验码设置</label>
+      <input id="cfgVerify" maxlength="4" inputmode="numeric" placeholder="4 位数字">
+    </div>
+    <div class="cfg-field">
+      <label for="cfgName">练习学生名字</label>
+      <input id="cfgName" placeholder="会追加到随机姓名列表">
+    </div>
+    <div class="cfg-hint">设置会自动保存在本机浏览器，刷新页面仍然有效。</div>
+    <div class="cfg-error" id="cfgError"></div>
+    <div class="cfg-btns">
+      <button type="submit" class="cfg-btn primary">保存并应用</button>
+      <button type="button" class="cfg-btn ghost" id="cfgReset">恢复默认</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+ * 数独模拟登录 —— 小学生鼠标 + 键盘登录练习
+ * 配置方式：右上角 ⚙ 打开表单随时设置，保存到 localStorage，即时生效。
+ * ===================================================================== */
+
+/* ---------- 1. 配置读写（表单 + localStorage） ---------- */
+const LOGIN_CODE = "5302"; // 第一个界面四位数字编码（固定）
+const DEFAULT_CONFIG = { verify:"5678", name:"赵仍歌" };
+const STORAGE_KEY = "sudoku_login_config_v1";
+let CONFIG = { ...DEFAULT_CONFIG };
+
+function showToast(text){
+  const t = document.getElementById("toast");
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove("show"), 2400);
+}
+
+/** 从 localStorage 读取已保存配置，失败则用默认值 */
+function loadConfig(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const obj = JSON.parse(raw);
+      if(obj && /^\d{4}$/.test(obj.verify) && obj.name){
+        return { verify:obj.verify, name:obj.name };
+      }
+    }
+  }catch(e){ /* 隐私模式 / 禁用存储时回退默认 */ }
+  return { ...DEFAULT_CONFIG };
+}
+
+/** 把配置写入 localStorage */
+function saveConfig(cfg){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); }catch(e){}
+}
+
+/** 把当前配置填入设置表单 */
+function fillConfigForm(){
+  $("cfgVerify").value = CONFIG.verify;
+  $("cfgName").value   = CONFIG.name;
+  $("cfgError").textContent = "";
+}
+
+/** 应用新配置：保存、重建随机列表、重置到第 1 步 */
+function applyConfig(cfg){
+  CONFIG = cfg;
+  saveConfig(cfg);
+  buildGroups();
+  buildSchoolList();
+  buildNameList();
+  resetToStart();
+  showToast("设置已生效");
+}
+
+/** 启动时加载配置 */
+function initConfig(){
+  CONFIG = loadConfig();
+  buildGroups(); buildSchoolList(); buildNameList();
+  resetToStart(true);
+}
+
+/* ---------- 2. 通用工具 ---------- */
+const $ = id => document.getElementById(id);
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function resetToStart(silent){
+  $("confirmMask").classList.remove("show");
+  clearCodeBoxes();
+  $("codeMsg").textContent = "请输入四位数字编码";
+  $("codeMsg").style.color = "";
+  showScreen("screen-code");
+  setTimeout(()=>document.querySelector(".code-box").focus(), 80);
+  if(!silent) {}
+}
+
+/* 四位数字输入框通用绑定：只收数字、自动跳格、退格回退、方向键、粘贴 */
+function bindFourBoxes(boxes, onChange){
+  boxes.forEach((box,i)=>{
+    box.addEventListener("input", ()=>{
+      box.value = box.value.replace(/\D/g,"").slice(0,1);
+      if(box.value && i < boxes.length-1) boxes[i+1].focus();
+      onChange && onChange();
+    });
+    box.addEventListener("keydown", e=>{
+      if(e.key==="Backspace" && !box.value && i>0){ boxes[i-1].value=""; boxes[i-1].focus(); }
+      else if(e.key==="ArrowLeft" && i>0){ boxes[i-1].focus(); }
+      else if(e.key==="ArrowRight" && i<boxes.length-1){ boxes[i+1].focus(); }
+      else if(/^[0-9]$/.test(e.key)){
+        box.value = e.key;
+        e.preventDefault();
+        if(i < boxes.length-1) boxes[i+1].focus();
+        onChange && onChange();
+      }
+    });
+    box.addEventListener("paste", e=>{
+      const txt = (e.clipboardData||window.clipboardData).getData("text").replace(/\D/g,"").slice(0,4);
+      if(txt){
+        e.preventDefault();
+        txt.split("").forEach((ch,k)=>{ if(boxes[i+k]) boxes[i+k].value = ch; });
+        const next = Math.min(i+txt.length, boxes.length-1);
+        boxes[next].focus();
+        onChange && onChange();
+      }
+    });
+  });
+}
+const codeBoxes = Array.from(document.querySelectorAll(".code-box"));
+function clearCodeBoxes(){ codeBoxes.forEach(b=>b.value=""); }
+function readFourBoxes(boxes){ return boxes.map(b=>b.value).join(""); }
+bindFourBoxes(codeBoxes);
+
+/* ---------- 3. 组别卡片 ---------- */
+const GROUPS = ["U8组","U10组","U12组","U15组","O15组"];
+let SELECTED_GROUP = "";
+function buildGroups(){
+  const box = $("groupCards"); box.innerHTML = "";
+  const mini = ["1 4 9","3 5 7","8 2 6"];
+  GROUPS.forEach(g=>{
+    const card = document.createElement("div");
+    card.className = "group-card";
+    const cells = shuffle([1,2,3,4,5,6,7,8,9]).map((n,i)=>`<span class="${i%3===1?'e':''}">${i%3===1?'':n}</span>`).join("");
+    card.innerHTML = `<div class="g-name">${g}</div><div class="g-desc">数字解密，锻炼大脑</div>
+      <div class="mini-sudoku">${cells}</div>`;
+    card.addEventListener("click", ()=>{
+      SELECTED_GROUP = g;
+      $("chosenGroup").textContent = g;
+      $("schoolSearch").value = "";
+      renderTags($("schoolTags"), SCHOOL_LIST, $("schoolEmpty"));
+      showScreen("screen-school");
+    });
+    box.appendChild(card);
+  });
+}
+
+/* ---------- 4. 随机 50 所学校 + 固定添加 6 所学校 ---------- */
+const FIXED_SCHOOLS = [
+  "北京市昌平区教师进修学校附属学校",
+  "北京外国语大学附属外国语学校",
+  "北京市朝阳区实验小学",
+  "北京市大兴区实验小学",
+  "北京市第八十中学东校区",
+  "北京市朝阳区实验小学贵阳分校"
+];
+const SCHOOL_PREFIX = ["上海市","天津市","重庆市","河北省","山西省","辽宁省","吉林省","黑龙江省",
+  "江苏省","浙江省","安徽省","福建省","江西省","山东省","河南省","湖北省","湖南省","广东省","四川省","陕西省","甘肃省"];
+const SCHOOL_DISTRICT = ["海淀区","朝阳区","高新区","西夏区","榆阳区","长清区","西陵区","鼓楼区","江宁区","西湖区","南山区","天河区","武侯区","灞桥区","东丽区","于洪区","永川区","顺昌县","平度市","昆山市"];
+const SCHOOL_CORE = ["实验小学","中心小学","第一小学","第二小学","第三小学","育才小学","实验学校","外国语小学","希望小学","明德小学","向阳小学","红旗小学","东风小学","新城小学","花园小学","双语学校","少年宫附属小学","科技城小学","平安中心小学","红河小学校"];
+let SCHOOL_LIST = [];
+
+function buildSchoolList(){
+  const fixed = new Set(FIXED_SCHOOLS);
+  const randomSet = new Set();
+  // 随机生成 50 所不重复的学校名（排除与固定学校同名，且不含「北京」二字）
+  let guard = 0;
+  while(randomSet.size < 50 && guard++ < 4000){
+    const p = SCHOOL_PREFIX[Math.floor(Math.random()*SCHOOL_PREFIX.length)];
+    const d = SCHOOL_DISTRICT[Math.floor(Math.random()*SCHOOL_DISTRICT.length)];
+    const c = SCHOOL_CORE[Math.floor(Math.random()*SCHOOL_CORE.length)];
+    const name = Math.random()<0.5 ? p+d+c : d+c;
+    if(!fixed.has(name) && !name.includes("北京")) randomSet.add(name);
+  }
+  // 全部 56 所一起打乱：未搜索时固定学校不排在前排，混在列表中
+  SCHOOL_LIST = shuffle(FIXED_SCHOOLS.concat(Array.from(randomSet)));
+}
+
+/* ---------- 5. 随机姓名列表 + 追加配置姓名 ---------- */
+const SURNAMES = ["李","王","张","刘","陈","杨","赵","黄","周","吴","徐","孙","胡","朱","高","林","何","郭","马","罗","梁","宋","郑","谢","韩","唐","冯","于","董","萧","程","曹","袁","邓","许","傅","沈","曾","彭","吕","苏","卢","蒋","蔡","贾","丁","魏","薛","叶","阎","余","潘","杜","戴","夏","钟","汪","田","任","姜","范","方","石","姚","谭","廖","邹","熊","金","陆","郝","孔","白","崔","康","毛","邱","秦","江","史","顾","侯","邵","孟","龙","万","段","雷","钱","汤","尹","黎","易","常","武","乔","贺","赖","龚","文"];
+const GIVEN1 = ["子","欣","宇","嘉","一","若","梓","思","沐","亦","明","佳","语","浩","俊","泽","可","安","清","书","奕","天","乐","晨","逸","昊","涵","睿","诗","雅","静","方"];
+const GIVEN2 = ["轩","墨","涵","君","宁","辰","瑶","怡","然","桐","琪","杰","豪","睿","悦","霖","彤","阳","琳","博","雯","峻","伊","诺","希","禾","晗","羽","哲","萱","航","绮","铭","妍","旭","宸","煦"];
+let NAME_LIST = [];
+function buildNameList(){
+  const set = new Set();
+  // 参考图中的姓名
+  ["程沛君","崔子墨","杨岚","闫嘉麟","刘沐玥","陆齐","王均起","王一帆","宋心迪","苏梦泊","王亦宁","张亦轩",
+   "陈唯一","武亦米","刘波屹","齐子墨","崔诚康","杜雨航","梁贻涵","程悠然","苏金多","顾立欣","闫焱焱",
+   "张珺琛","崔羽馨","丁乙","谢晓轩","黄秋洁","王胡蕊","魏希合","吴木段","许锦恒","殷昱然","赵仍敬",
+   "钟凌行","曹晓蕊","崔远幼","胡爽","李梓炀","王雯萸","许文雅","周翊悦","安焱为","葛光琪","李瑜霏",
+   "徐正勋","薛毓","白旭","崔靖朔","高睿超","李豫卓","牛智安","田诗玘","张方方","张馨妍","陈俊桓",
+   "蒋雨露","程怡柏","李佳禾","朱凌涵","张天乐","王一若","杨馨齐"].forEach(s=>set.add(s));
+  let guard = 0;
+  while(set.size < 72 && guard++ < 3000){
+    const s = SURNAMES[Math.floor(Math.random()*SURNAMES.length)];
+    const a = GIVEN1[Math.floor(Math.random()*GIVEN1.length)];
+    const b = Math.random()<0.82 ? GIVEN2[Math.floor(Math.random()*GIVEN2.length)] : "";
+    set.add(s+a+b);
+  }
+  const list = Array.from(set);
+  if(!list.includes(CONFIG.name)) list.push(CONFIG.name);
+  NAME_LIST = shuffle(list);
+}
+
+/** 渲染标签云 + 搜索过滤 */
+function renderTags(container, source, emptyEl, keyword, onPick){
+  const kw = (keyword||"").trim();
+  const data = kw ? source.filter(x=>x.includes(kw)) : source;
+  container.innerHTML = "";
+  emptyEl.style.display = data.length ? "none" : "block";
+  data.forEach(text=>{
+    const el = document.createElement("div");
+    el.className = "tag"; el.textContent = text;
+    el.addEventListener("click", ()=>{
+      container.querySelectorAll(".tag").forEach(t=>t.classList.remove("selected"));
+      el.classList.add("selected");
+      onPick && onPick(text);
+    });
+    container.appendChild(el);
+  });
+}
+
+/* ---------- 6. 界面1：四位编码校验 ---------- */
+$("codeStart").addEventListener("click", ()=>{
+  const val = readFourBoxes(codeBoxes);
+  const msg = $("codeMsg");
+  if(val.length < 4){
+    msg.textContent = "请输入完整的四位数字编码";
+    msg.style.color = "var(--danger)";
+    shake(codeBoxes); return;
+  }
+  if(val !== LOGIN_CODE){
+    msg.textContent = "编码不正确，请重新输入";
+    msg.style.color = "var(--danger)";
+    shake(codeBoxes);
+    setTimeout(()=>{ clearCodeBoxes(); codeBoxes[0].focus(); }, 480);
+    return;
+  }
+  msg.textContent = "编码正确，欢迎参加！"; msg.style.color = "#c9ffe1";
+  setTimeout(()=>showScreen("screen-group"), 320);
+});
+function shake(boxes){
+  boxes[0].closest(".code-boxes, .modal")?.classList.add("shake");
+  setTimeout(()=>boxes[0].closest(".code-boxes, .modal")?.classList.remove("shake"), 460);
+}
+
+/* ---------- 7. 界面3：学校搜索与选择 ---------- */
+function refreshSchool(){
+  const kw = $("schoolSearch").value.trim();
+  let data;
+  if(kw){
+    // 搜索后：命中的固定学校按指定顺序稳定排在结果前面，位置不变；其余随机命中跟后
+    const hits = SCHOOL_LIST.filter(s=>s.includes(kw));
+    const fixedHits = FIXED_SCHOOLS.filter(s=>hits.includes(s));
+    const otherHits = hits.filter(s=>!FIXED_SCHOOLS.includes(s));
+    data = fixedHits.concat(otherHits);
+  }else{
+    // 未搜索：保持打乱列表，固定学校不排在前排
+    data = SCHOOL_LIST;
+  }
+  renderTags($("schoolTags"), data, $("schoolEmpty"), "", (name)=>{
+    SELECTED_SCHOOL = name;
+    $("nameSearch").value = "";
+    refreshName();
+    setTimeout(()=>showScreen("screen-name"), 220);
+  });
+}
+let SELECTED_SCHOOL = "";
+$("schoolBtn").addEventListener("click", refreshSchool);
+$("schoolSearch").addEventListener("input", refreshSchool);
+$("schoolSearch").addEventListener("keydown", e=>{ if(e.key==="Enter") refreshSchool(); });
+
+/* ---------- 8. 界面4：姓名搜索与选择 ---------- */
+function refreshName(){
+  renderTags($("nameTags"), NAME_LIST, $("nameEmpty"), $("nameSearch").value, (name)=>{
+    SELECTED_NAME = name;
+    $("modalName").textContent = name;
+    $("verifyInput").value = "";
+    $("verifyMsg").textContent = "请输入四位校验码";
+    $("verifyMsg").style.color = "";
+    $("confirmMask").classList.add("show");
+    setTimeout(()=>$("verifyInput").focus(), 60);
+  });
+}
+let SELECTED_NAME = "";
+$("nameBtn").addEventListener("click", refreshName);
+$("nameSearch").addEventListener("input", refreshName);
+$("nameSearch").addEventListener("keydown", e=>{ if(e.key==="Enter") refreshName(); });
+
+/* ---------- 9. 界面5：校验码弹窗 ---------- */
+$("verifyInput").addEventListener("input", ()=>{
+  $("verifyInput").value = $("verifyInput").value.replace(/\D/g,"").slice(0,4);
+});
+$("verifyCancel").addEventListener("click", ()=>$("confirmMask").classList.remove("show"));
+$("verifyOk").addEventListener("click", ()=>{
+  const val = $("verifyInput").value;
+  const msg = $("verifyMsg");
+  if(val.length < 4){
+    msg.textContent = "请输入完整的四位校验码"; msg.style.color = "var(--danger)";
+    $("confirmMask").querySelector(".modal").classList.add("shake");
+    setTimeout(()=>$("confirmMask").querySelector(".modal").classList.remove("shake"),460);
+    return;
+  }
+  if(val !== CONFIG.verify){
+    msg.textContent = "校验码不正确，请重新输入"; msg.style.color = "var(--danger)";
+    $("confirmMask").querySelector(".modal").classList.add("shake");
+    setTimeout(()=>{
+      $("confirmMask").querySelector(".modal").classList.remove("shake");
+      $("verifyInput").value=""; $("verifyInput").focus();
+    }, 460);
+    return;
+  }
+  $("confirmMask").classList.remove("show");
+  window.location.assign("https://allybaby.github.io/learn/");
+});
+$("verifyInput").addEventListener("keydown", e=>{ if(e.key==="Enter") $("verifyOk").click(); });
+
+/* ---------- 10. 数独习题界面（5 题计分闯关） ----------
+ * 题目安排（满分 100 分）：
+ *   第1题  5 分  基础  标准四宫数独 (4×4)
+ *   第2题 15 分  基础  标准六宫数独 (6×6)
+ *   第3题 25 分  基础  标准九宫数独 (9×9)
+ *   第4题 25 分  提升  标准数独：U8/U10 组六宫(增加难度)，U12 及以上九宫
+ *   第5题 30 分  拔高  不规则数独：U8/U10 组六宫，U12 及以上九宫
+ */
+let SIZE = 9, BOX = [], SOLUTION = [], PUZZLE = [], USER = [], SEL = -1;
+let QUESTIONS = [], QINDEX = 0, TOTAL_SCORE = 0, QUESTION_DONE = false;
+
+/** 按当前组别生成 5 道题配置 */
+function buildQuestions(){
+  const isLower = SELECTED_GROUP === "U8组" || SELECTED_GROUP === "U10组";
+  const n45 = isLower ? 6 : 9; // 第 4、5 题的宫格规格
+  return [
+    { score:5,  level:"基础", cls:"lv-base", name:"标准四宫数独", n:4, irregular:false, blanks:6 },
+    { score:15, level:"基础", cls:"lv-base", name:"标准六宫数独", n:6, irregular:false, blanks:14 },
+    { score:25, level:"基础", cls:"lv-base", name:"标准九宫数独", n:9, irregular:false, blanks:36 },
+    { score:25, level:"提升", cls:"lv-up",   name:`标准数独（${n45===6?"六宫·增加难度":"九宫"}）`, n:n45, irregular:false, blanks:isLower?18:44 },
+    { score:30, level:"拔高", cls:"lv-top",  name:`不规则数独（${n45===6?"六宫":"九宫"}）`, n:n45, irregular:true, blanks:isLower?16:40 }
+  ];
+}
+
+/** 标准数独宫格分区：4宫=2×2，6宫=2×3，9宫=3×3，返回每格所属宫 ID */
+function standardBox(n){
+  const br = n===4 ? 2 : (n===6 ? 2 : 3);
+  const bc = n / br;
+  const box = Array.from({length:n},()=>Array(n).fill(0));
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) box[r][c] = Math.floor(r/br)*(n/bc) + Math.floor(c/bc);
+  return box;
+}
+
+/** 生成任意 n×n（4/6/9）标准或有不规则宫约束的完整解 */
+function makeSolvedBoard(n, box){
+  const b = Array.from({length:n},()=>Array(n).fill(0));
+  const nums = Array.from({length:n},(_,i)=>i+1);
+  function ok(r,c,num){
+    for(let i=0;i<n;i++) if(b[r][i]===num || b[i][c]===num) return false;
+    const id = box[r][c];
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++) if(box[i][j]===id && b[i][j]===num) return false;
+    return true;
+  }
+  function fill(pos){
+    if(pos===n*n) return true;
+    const r=Math.floor(pos/n), c=pos%n;
+    for(const num of shuffle(nums)){
+      if(ok(r,c,num)){ b[r][c]=num; if(fill(pos+1)) return true; b[r][c]=0; }
+    }
+    return false;
+  }
+  fill(0);
+  return b;
+}
+
+/** 基于已知完整解构造「不规则数独」宫格分区：
+ *  从种子格出发，按上下左右生长，每次只加入「数字尚未在本宫出现」的相邻格，
+ *  直到凑满 n 格（恰好 1..n 各一次），因此该解天然满足不规则宫约束。
+ *  失败则整体重试；极端情况返回 null 由调用方降级。 */
+function jigsawBox(solution, n){
+  const dirs = shuffle([[1,0],[-1,0],[0,1],[0,-1]]);
+  for(let attempt=0; attempt<120; attempt++){
+    const box = Array.from({length:n},()=>Array(n).fill(-1));
+    let id = 0, okAll = true;
+    function grow(cells, digits){
+      if(cells.length===n) return true;
+      const frontier=[];
+      for(const [r,c] of cells){
+        for(const [dr,dc] of dirs){
+          const nr=r+dr, nc=c+dc;
+          if(nr>=0 && nr<n && nc>=0 && nc<n && box[nr][nc]===-1 && !digits.has(solution[nr][nc])
+             && !frontier.some(p=>p[0]===nr && p[1]===nc)) frontier.push([nr,nc]);
+        }
+      }
+      for(const [nr,nc] of shuffle(frontier)){
+        box[nr][nc]=id; digits.add(solution[nr][nc]); cells.push([nr,nc]);
+        if(grow(cells,digits)) return true;
+        cells.pop(); digits.delete(solution[nr][nc]); box[nr][nc]=-1;
+      }
+      return false;
+    }
+    for(let r=0;r<n && okAll;r++) for(let c=0;c<n && okAll;c++){
+      if(box[r][c]===-1){
+        box[r][c]=id;
+        const cells=[[r,c]], digits=new Set([solution[r][c]]);
+        if(grow(cells,digits)) id++; else okAll=false;
+      }
+    }
+    if(okAll && id===n) return box;
+  }
+  return null;
+}
+
+/** 加载第 idx 道题：决定规格与宫格、生成题目并刷新界面 */
+function loadQuestion(idx){
+  QINDEX = idx;
+  QUESTION_DONE = false;
+  const q = QUESTIONS[idx];
+  SIZE = q.n;
+  const std = standardBox(SIZE);
+  const solution = makeSolvedBoard(SIZE, std);
+  // 不规则数独：基于该解构造不规则宫格（失败则退回标准宫格，保证始终可玩）
+  BOX = q.irregular ? (jigsawBox(solution, SIZE) || std) : std;
+  SOLUTION = solution;
+  PUZZLE = solution.map(r=>r.slice());
+  USER = solution.map(r=>r.slice()); // 空格用 0 表示
+  const total = SIZE*SIZE;
+  const blanks = Math.min(q.blanks, total - SIZE); // 至少保留一行提示数字
+  shuffle(Array.from({length:total},(_,i)=>i)).slice(0, blanks).forEach(i=>{
+    USER[Math.floor(i/SIZE)][i%SIZE] = 0;
+  });
+  SEL = -1;
+  updateQuestBar();
+  buildNumPad();
+  renderSudoku();
+  $("sdStatus").textContent = "点击格子，用键盘或数字键填入 1-" + SIZE;
+}
+
+/** 更新题目信息条、累计得分、进度圆点 */
+function updateQuestBar(){
+  const q = QUESTIONS[QINDEX];
+  $("sdQNo").textContent = `第 ${QINDEX+1} 题 / 共 ${QUESTIONS.length} 题`;
+  const lv = $("sdLevel"); lv.textContent = q.level; lv.className = "sd-level " + q.cls;
+  $("sdQName").textContent = q.name;
+  $("sdQPoints").textContent = `+${q.score} 分`;
+  $("sdScore").textContent = `得分 ${TOTAL_SCORE} / 100`;
+  const prog = $("sdProgress"); prog.innerHTML = "";
+  QUESTIONS.forEach((qq,i)=>{
+    const d = document.createElement("div");
+    d.className = "sd-dot" + (i<QINDEX ? " done" : (i===QINDEX ? " cur" : ""));
+    d.textContent = i<QINDEX ? "✓" : (i+1);
+    prog.appendChild(d);
+  });
+}
+
+function renderSudoku(){
+  const board = $("sudokuBoard");
+  board.style.setProperty("--n", SIZE);
+  board.style.setProperty("--cell-font", SIZE===4 ? "40px" : (SIZE===6 ? "30px" : "24px"));
+  board.innerHTML = "";
+  const sr=SEL>=0?Math.floor(SEL/SIZE):-1, sc=SEL>=0?SEL%SIZE:-1;
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+    const idx=r*SIZE+c, val=USER[r][c], given=PUZZLE[r][c]!==0;
+    const cell=document.createElement("div");
+    // 宫边界由 BOX 决定：标准数独是规整粗线，不规则数独是沿宫轮廓的粗线
+    const br = (c<SIZE-1 && BOX[r][c]!==BOX[r][c+1]) ? " br" : "";
+    const bb = (r<SIZE-1 && BOX[r][c]!==BOX[r+1][c]) ? " bb" : "";
+    cell.className="cell"+br+bb;
+    if(given) cell.classList.add("given");
+    if(SEL===idx) cell.classList.add("sel");
+    else if(sr>=0 && (r===sr || c===sc || BOX[r][c]===BOX[sr][sc])) cell.classList.add("peer");
+    if(val!==0 && val===SOLUTION[r][c] && !given) cell.classList.add("ok");
+    if(val!==0 && !given && val!==SOLUTION[r][c]) cell.classList.add("wrong");
+    cell.textContent = val?val:"";
+    cell.addEventListener("click", ()=>{ SEL=idx; renderSudoku(); });
+    board.appendChild(cell);
+  }
+}
+function setCell(n){
+  if(SEL<0){ $("sdStatus").textContent="请先点击一个空格"; return; }
+  const r=Math.floor(SEL/SIZE), c=SEL%SIZE;
+  if(PUZZLE[r][c]!==0){ $("sdStatus").textContent="这是题目给出的数字，不能修改"; return; }
+  USER[r][c]=n; renderSudoku();
+  checkComplete();
+}
+/** 判定当前题是否全部正确；首次完成时计分并弹出得分提示 */
+function checkComplete(){
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++) if(USER[r][c]!==SOLUTION[r][c]) return false;
+  $("sdStatus").textContent = "🎉 本题全部正确！";
+  if(!QUESTION_DONE){
+    QUESTION_DONE = true;
+    TOTAL_SCORE += QUESTIONS[QINDEX].score;
+    $("sdScore").textContent = `得分 ${TOTAL_SCORE} / 100`;
+    showScoreModal();
+  }
+  return true;
+}
+/** 弹出「本题得分」或「最终成绩」弹窗 */
+function showScoreModal(){
+  const q = QUESTIONS[QINDEX];
+  const isLast = QINDEX === QUESTIONS.length-1;
+  if(!isLast){
+    $("scoreHead").textContent = "🎉 答对啦！";
+    $("scoreBig").textContent = `+${q.score} 分`;
+    $("scoreSub").textContent = `第 ${QINDEX+1} 题 · ${q.name}`;
+    $("scoreTotal").innerHTML = `累计得分：<b>${TOTAL_SCORE}</b> / 100`;
+    $("scoreNext").style.display = ""; $("scoreNext").textContent = "进入下一题";
+    $("scoreAgain").style.display = "none"; $("scoreLogout").style.display = "none";
+  }else{
+    const comment = TOTAL_SCORE>=90 ? "太厉害了，数独小能手！" : (TOTAL_SCORE>=60 ? "表现很棒，继续加油！" : "多练几次会越来越棒！");
+    $("scoreHead").textContent = "🏆 全部完成！";
+    $("scoreBig").textContent = `${TOTAL_SCORE} 分`;
+    $("scoreSub").textContent = comment;
+    $("scoreTotal").innerHTML = `本次总成绩：<b>${TOTAL_SCORE}</b> / 100`;
+    $("scoreNext").style.display = "none";
+    $("scoreAgain").style.display = ""; $("scoreLogout").style.display = "";
+  }
+  $("scoreMask").classList.add("show");
+}
+/** 登录流程通过后进入成功界面：只显示「成功」，不再显示数独题
+ *  （数独引擎代码完整保留，日后需要恢复题目时只需改回此处调用即可） */
+function enterSudoku(){
+  $("successUser").textContent = `${SELECTED_GROUP} · ${SELECTED_SCHOOL} · ${SELECTED_NAME}`;
+  showScreen("screen-success");
+}
+function buildNumPad(){
+  const pad=$("numPad"); pad.innerHTML="";
+  for(let n=1;n<=SIZE;n++){
+    const k=document.createElement("button"); k.className="num-key"; k.textContent=n;
+    k.addEventListener("click",()=>setCell(n)); pad.appendChild(k);
+  }
+  // 补齐占位，使功能按钮单独成一行
+  const rem = SIZE % 3;
+  if(rem) for(let i=0;i<3-rem;i++) pad.appendChild(document.createElement("div"));
+  const clr=document.createElement("button"); clr.className="num-key fn"; clr.textContent="清除";
+  clr.addEventListener("click",()=>setCell(0)); pad.appendChild(clr);
+  const back=document.createElement("button"); back.className="num-key fn"; back.textContent="←";
+  back.addEventListener("click",()=>{ if(SEL>0){SEL--;renderSudoku();} }); pad.appendChild(back);
+  const next=document.createElement("button"); next.className="num-key fn"; next.textContent="→";
+  next.addEventListener("click",()=>{ if(SEL<(SIZE*SIZE-1)){SEL++;renderSudoku();} }); pad.appendChild(next);
+}
+document.addEventListener("keydown", e=>{
+  if(!$("screen-sudoku").classList.contains("active")) return;
+  if($("scoreMask").classList.contains("show")) return;
+  const num = Number(e.key);
+  if(e.key>="1" && e.key<="9" && num<=SIZE){ setCell(num); }
+  else if(e.key==="Backspace" || e.key==="Delete" || e.key==="0"){ setCell(0); }
+  else if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){
+    e.preventDefault();
+    if(SEL<0){ SEL=0; }
+    else{
+      const r=Math.floor(SEL/SIZE), c=SEL%SIZE;
+      if(e.key==="ArrowUp") SEL=Math.max(0,r-1)*SIZE+c;
+      if(e.key==="ArrowDown") SEL=Math.min(SIZE-1,r+1)*SIZE+c;
+      if(e.key==="ArrowLeft") SEL=r*SIZE+Math.max(0,c-1);
+      if(e.key==="ArrowRight") SEL=r*SIZE+Math.min(SIZE-1,c+1);
+    }
+    renderSudoku();
+  }
+});
+$("sdCheck").addEventListener("click", ()=>{
+  let wrong=0, blank=0;
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+    if(USER[r][c]===0) blank++;
+    else if(USER[r][c]!==SOLUTION[r][c]) wrong++;
+  }
+  if(wrong===0 && blank===0){ checkComplete(); return; }
+  $("sdStatus").textContent = wrong? `有 ${wrong} 格填错了（红色），加油！` : (blank? `目前都正确，还剩 ${blank} 格`:"🎉 全部正确，太棒啦！");
+});
+$("sdHint").addEventListener("click", ()=>{
+  const empties=[];
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++) if(USER[r][c]===0) empties.push([r,c]);
+  if(!empties.length){ $("sdStatus").textContent="已经没有空格啦"; return; }
+  const [r,c]=empties[Math.floor(Math.random()*empties.length)];
+  USER[r][c]=SOLUTION[r][c]; SEL=r*SIZE+c; renderSudoku(); checkComplete();
+});
+$("sdNew").addEventListener("click", ()=>loadQuestion(QINDEX)); // 重出当前题（不重复计分）
+$("sdLogout").addEventListener("click", ()=>{ $("scoreMask").classList.remove("show"); resetToStart(); });
+// 得分弹窗按钮：进入下一题 / 再玩一次 / 退出登录
+$("scoreNext").addEventListener("click", ()=>{
+  $("scoreMask").classList.remove("show");
+  if(QINDEX < QUESTIONS.length-1) loadQuestion(QINDEX+1);
+});
+$("scoreAgain").addEventListener("click", ()=>{
+  $("scoreMask").classList.remove("show");
+  TOTAL_SCORE = 0; loadQuestion(0);
+});
+$("scoreLogout").addEventListener("click", ()=>{
+  $("scoreMask").classList.remove("show");
+  resetToStart();
+});
+
+/* ---------- 11. 顶部按钮：设置表单 / 全屏 ---------- */
+$("cfgBtn").addEventListener("click", ()=>{
+  const panel = $("cfgPanel");
+  const opening = !panel.classList.contains("show");
+  if(opening) fillConfigForm();
+  panel.classList.toggle("show");
+});
+// 点击面板外关闭：用 mousedown 判断起点，避免「面板内按住拖拽选中文本、在面板外松开」时
+// 浏览器把 click 目标落到 body 而误关弹窗（mousedown 起点在面板内则不会关闭）
+document.addEventListener("mousedown", e=>{
+  if(!$("cfgPanel").classList.contains("show")) return;
+  if($("cfgPanel").contains(e.target) || $("cfgBtn").contains(e.target)) return;
+  $("cfgPanel").classList.remove("show");
+});
+// 数字字段仅允许数字
+["cfgVerify"].forEach(id=>{
+  $(id).addEventListener("input", ()=>{ $(id).value = $(id).value.replace(/\D/g,"").slice(0,4); });
+});
+// 表单提交：校验并即时应用
+$("cfgForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const verify = $("cfgVerify").value.trim();
+  const name = $("cfgName").value.trim();
+  const err = $("cfgError");
+  if(!/^\d{4}$/.test(verify)){ err.textContent = "校验码必须是 4 位数字"; $("cfgVerify").focus(); return; }
+  if(!name){ err.textContent = "请填写练习学生名字"; $("cfgName").focus(); return; }
+  $("cfgPanel").classList.remove("show");
+  applyConfig({ verify, name });
+});
+// 恢复默认
+$("cfgReset").addEventListener("click", ()=>{
+  $("cfgPanel").classList.remove("show");
+  applyConfig({ ...DEFAULT_CONFIG });
+});
+$("fullBtn").addEventListener("click", ()=>{
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+
+/* ---------- 启动 ---------- */
+initConfig();
+</script>
+</body>
+</html>
