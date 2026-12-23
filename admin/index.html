@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>访问与练习统计 · 学习小站</title>
+<script defer src="/stats.js" data-page="admin"></script>
+<script defer src="dashboard.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f4;color:#183e36;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:30px 4%}nav,header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+a{color:#166454}button,select,.action{font:inherit;background:white;color:#174a3d;border:1px solid #bed1c9;border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none}
+.action{display:inline-block;background:#155647;color:white}h1{font-size:clamp(25px,4vw,34px)}h2{font-size:20px;margin:0 0 12px}
+section,article{background:white;border-radius:16px;padding:20px;margin-bottom:16px;border:1px solid #dbe7e1;overflow:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px}
+article{margin:0;padding:16px}strong{display:block;font-size:27px;font-variant-numeric:tabular-nums}
+small,p,th{color:#526e66;font-size:14px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:10px;border-bottom:1px solid #e5ede8}td:first-child,th:first-child{text-align:left}
+#chart{display:flex;align-items:end;height:175px;gap:10px;min-width:max-content}
+.column{flex:1;display:grid;justify-items:center;min-width:44px;font-size:13px}
+.bar{width:76%;border-radius:5px 5px 0 0;background:#288572}
+summary{cursor:pointer;margin-top:16px}#login{margin:6vh auto;max-width:520px;padding:30px}
+</style></head>
+<body><main>
+<nav><a href="/">学习小站</a><a href="/jifen/">积分簿账号管理与退出</a></nav>
+<header><h1>访问与练习统计</h1><div>
+<select id="days" aria-label="统计时间"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+<button id="refresh">刷新数据</button></div></header>
+<p role="status" id="status">正在验证管理员身份…</p>
+<section id="login" hidden><h2>管理员登录</h2><p>使用家庭积分簿的管理员账号登录后即可查看全站汇总。已登录其他账号时，请先在积分簿退出。</p><a class="action" href="/jifen/#stats">前往登录</a></section>
+<div id="report" hidden>
+<div class="cards" id="today"></div>
+<section><h2>每日访客</h2><p id="summary"></p><div id="chart" aria-hidden="true"></div>
+<details><summary>每日明细</summary><div id="daily"></div></details></section>
+<section><h2>数独练习</h2><div id="exams"></div><p>按所选日期内开始的试卷计算完成率。平均分和平均用时只计已交卷的试卷。每日交卷量按实际提交日期统计。</p></section>
+<section><h2>页面访问</h2><div id="pages"></div><p>同一浏览器多次打开页面，访客计一次，浏览量按打开次数累计。跨设备或清除浏览器数据可能重复计数。离线、拦截统计和禁用存储可能导致漏计。</p></section>
+</div></main></body></html>
