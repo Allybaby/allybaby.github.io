@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数独练习场</title>
+<script defer src="/stats.js" data-page="learn"></script>
+
 <style>
 :root{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#20342f;background:#f4f7ef;--green:#174a3d;--muted:#50645b;--line:#dbe4d8}
 *{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:3px solid #cc7525;outline-offset:3px}button:disabled{cursor:default;opacity:.55}button[hidden],[hidden]{display:none!important}
@@ -35,7 +37,7 @@ header p{clear:both}
   <div class="layout">
     <nav id="questions" class="panel question-list" aria-label="试卷题目"></nav>
     <section class="panel">
-      <div id="intro" class="start"><h2>准备好了吗？</h2><p class="muted">开始后计时。每题按填对的空格比例得分，30 分钟到时自动交卷。</p><button id="start" class="primary">开始模拟练习</button></div>
+      <div id="intro" class="start"><h2>准备好了吗？</h2><p class="muted">开始后计时。每题按填对的空格比例得分，30 分钟到时自动交卷。<br>本站统计组别、得分和用时，具体作答保存在本机。</p><button id="start" class="primary">开始模拟练习</button></div>
       <div id="play" class="play" hidden>
         <h2 id="title"></h2><p id="rule" class="muted"></p>
         <div id="board" class="board" role="group" aria-label="数独棋盘"></div>
@@ -296,7 +298,7 @@ function start(original = null) {
     const excluded = previous?.puzzles || [];
     const newPuzzles = original?.puzzles || specFor(group).map((spec, i) => makePuzzle(spec, excluded[i]));
     data.active = {
-      group, started:Date.now(), question:0, puzzles:newPuzzles,
+      group, examId:globalThis.crypto?.randomUUID?.(), started:Date.now(), question:0, puzzles:newPuzzles,
       entries:newPuzzles.map(puzzle => puzzle.given.map(() => 0))
     };
   } catch (error) {
@@ -305,6 +307,7 @@ function start(original = null) {
   }
   review = null;
   go(0);
+  window.recordExam?.(data.active);
 }
 
 function finish(timedOut = false) {
@@ -313,6 +316,7 @@ function finish(timedOut = false) {
   const ended = timedOut ? active.started + duration : Date.now();
   const record = {...active, ended, timedOut, ...grade(active)};
   data.history.unshift(record);
+  window.recordExam?.(record);
   data.active = null;
   if (!review) {
     review = record;
